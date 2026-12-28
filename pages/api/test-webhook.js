@@ -1,4 +1,13 @@
 import axios from "axios";
+import { publicOnlyAgent, validateWebhookUrl } from "../../lib/utils/webhook";
+
+// No redirects or proxies: either could bypass the public-address check
+const REQUEST_OPTIONS = {
+  timeout: 7000,
+  maxRedirects: 0,
+  proxy: false,
+  httpsAgent: publicOnlyAgent,
+};
 
 /**
  * Test Webhook API Endpoint
@@ -12,8 +21,9 @@ export default async function handler(req, res) {
 
   const { type, webhookUrl } = req.body || {};
 
-  if (!webhookUrl || typeof webhookUrl !== "string" || !webhookUrl.startsWith("http")) {
-    return res.status(400).json({ error: "Valid HTTP/HTTPS Webhook URL is required" });
+  const invalid = validateWebhookUrl(type, webhookUrl);
+  if (invalid) {
+    return res.status(400).json({ error: invalid });
   }
 
   try {
@@ -36,7 +46,7 @@ export default async function handler(req, res) {
             },
           ],
         },
-        { timeout: 7000 }
+        REQUEST_OPTIONS
       );
     } else if (type === "slack") {
       await axios.post(
@@ -44,7 +54,7 @@ export default async function handler(req, res) {
         {
           text: "🟢 *ProDevOpsGuy Status Alert Test*\nYour Slack incoming webhook is active and connected to live status notifications.",
         },
-        { timeout: 7000 }
+        REQUEST_OPTIONS
       );
     } else {
       // Custom webhook
@@ -56,7 +66,7 @@ export default async function handler(req, res) {
           source: "status.prodevopsguytech.com",
           message: "ProDevOpsGuy webhook test signal verified.",
         },
-        { timeout: 7000 }
+        REQUEST_OPTIONS
       );
     }
 
@@ -66,10 +76,10 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error("Test webhook failed:", err.message);
-    const msg =
-      err.response?.data?.message || err.response?.data || err.message;
-    return res.status(400).json({
-      error: `Webhook delivery failed: ${typeof msg === "string" ? msg : "Check webhook URL format"}`,
-    });
+    // Report only the status code: the target's response body is not ours to relay
+    const detail = err.response
+      ? `the endpoint returned HTTP ${err.response.status}`
+      : "could not reach the endpoint";
+    return res.status(400).json({ error: `Webhook delivery failed: ${detail}` });
   }
 }

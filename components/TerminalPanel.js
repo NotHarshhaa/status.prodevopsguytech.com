@@ -13,7 +13,13 @@ export default function TerminalPanel({
   const [copied, setCopied] = useState(false);
 
   const textContent = lines
-    .map((l) => `${l.type === "cmd" ? `$ ${l.text}` : l.text}`)
+    .map((l) =>
+      l.type === "cmd"
+        ? `$ ${l.text}`
+        : l.type === "keyval"
+          ? `${l.key}: ${l.value}`
+          : l.text,
+    )
     .join("\n");
 
   const cumulativeDelay = (index) => {
@@ -124,8 +130,7 @@ export function buildSiteTerminalLines(site, uptime90) {
 
   return [
     { type: "cmd", text: `curl -sI ${site.url}`, delay: 100 },
-    { type: "muted", text: `HTTP/1.1 ${site.statusCode || 200} OK`, delay: 60 },
-    { type: "muted", text: "content-type: text/html", delay: 40 },
+    { type: "muted", text: site.statusCode ? `HTTP ${site.statusCode}` : `curl: ${site.error || "no response"}`, delay: 60 },
     { type: "cmd", text: `status-cli check --service=${site.id}`, delay: 120 },
     { type: "keyval", key: "service", value: site.name, delay: 50 },
     { type: "keyval", key: "endpoint", value: site.url, delay: 50 },
@@ -142,7 +147,7 @@ export function buildSiteTerminalLines(site, uptime90) {
         delay: 50,
       }
     ] : []),
-    { type: "keyval", key: "uptime_90d", value: `${uptime90}%`, delay: 50 },
+    { type: "keyval", key: "uptime_90d", value: uptime90, delay: 50 },
     { type: "keyval", key: "last_checked", value: site.lastChecked ? new Date(site.lastChecked).toISOString() : "—", delay: 50 },
     {
       type: statusType === "success" ? "success" : statusType === "error" ? "error" : statusType === "warn" ? "warn" : "muted",

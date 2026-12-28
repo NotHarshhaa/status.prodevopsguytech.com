@@ -39,9 +39,19 @@ function approximateTextWidth(text) {
   return Math.max(20, Math.round(text.length * 6.8 + 10));
 }
 
-function renderBadgeSVG({ label, value, color }) {
-  const labelWidth = approximateTextWidth(label);
-  const valueWidth = approximateTextWidth(value);
+function escapeXml(text) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderBadgeSVG({ label: rawLabel, value: rawValue, color }) {
+  const labelWidth = approximateTextWidth(rawLabel);
+  const valueWidth = approximateTextWidth(rawValue);
+  const label = escapeXml(rawLabel);
+  const value = escapeXml(rawValue);
   const totalWidth = labelWidth + valueWidth;
 
   const labelX = Math.round(labelWidth / 2);
@@ -74,7 +84,7 @@ export default async function handler(req, res) {
     const rawId = req.query.id || 'overall';
     const siteId = String(rawId).replace(/\.svg$/i, '').trim();
     const type = req.query.type || 'status';
-    const customLabel = req.query.label;
+    const customLabel = [].concat(req.query.label || '')[0].slice(0, 60);
 
     // Load static data
     let statusData = null;
@@ -92,7 +102,7 @@ export default async function handler(req, res) {
 
     if (siteId === 'overall' || siteId === 'all' || siteId === 'system') {
       badgeLabel = customLabel || 'prodevopsguy';
-      const overall = statusData?.overall || 'operational';
+      const overall = statusData?.overall || 'unknown';
       badgeValue = overall.charAt(0).toUpperCase() + overall.slice(1);
       badgeColor = getStatusColor(overall);
     } else {
@@ -108,20 +118,20 @@ export default async function handler(req, res) {
         badgeLabel = customLabel || `${site.name.split(' ')[0]} uptime`;
         // Calculate uptime from daily data
         const siteDaily = statusData?.historical?.daily?.[site.id];
-        let uptimePct = 100;
+        let uptimePct = null;
         if (siteDaily) {
           const days = Object.values(siteDaily);
           if (days.length > 0) {
             const totalChecks = days.reduce((sum, d) => sum + (d.checks || 0), 0);
             const totalOp = days.reduce((sum, d) => sum + (d.operational || 0), 0);
-            uptimePct = totalChecks > 0 ? Math.round((totalOp / totalChecks) * 1000) / 10 : 100;
+            uptimePct = totalChecks > 0 ? Math.round((totalOp / totalChecks) * 1000) / 10 : null;
           }
         }
-        badgeValue = `${uptimePct}%`;
-        badgeColor = getUptimeColor(uptimePct);
+        badgeValue = uptimePct == null ? 'no data' : `${uptimePct}%`;
+        badgeColor = uptimePct == null ? '#6b7280' : getUptimeColor(uptimePct);
       } else {
         badgeLabel = customLabel || site.name.split(' ')[0];
-        badgeValue = site.status ? site.status.charAt(0).toUpperCase() + site.status.slice(1) : 'Operational';
+        badgeValue = site.status ? site.status.charAt(0).toUpperCase() + site.status.slice(1) : 'Unknown';
         badgeColor = getStatusColor(site.status);
       }
     }

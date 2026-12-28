@@ -14,16 +14,13 @@ const Notification = ({
   onDismiss,
   icon,
 }) => {
-  const [isVisible, setIsVisible] = useState(true);
-  const [isExiting, setIsExiting] = useState(false);
+  // onDismiss changes on every provider render; a ref keeps that from restarting the timer
+  const onDismissRef = useRef(onDismiss);
+  useEffect(() => {
+    onDismissRef.current = onDismiss;
+  });
 
-  const handleDismiss = useCallback(() => {
-    setIsExiting(true);
-    setTimeout(() => {
-      setIsVisible(false);
-      if (onDismiss) onDismiss();
-    }, 300);
-  }, [onDismiss]);
+  const handleDismiss = useCallback(() => onDismissRef.current?.(), []);
 
   useEffect(() => {
     if (!duration) return;
@@ -34,8 +31,6 @@ const Notification = ({
 
     return () => clearTimeout(timer);
   }, [duration, handleDismiss]);
-
-  if (!isVisible) return null;
 
   // Set notification styling based on type
   const getTypeStyles = () => {
@@ -113,6 +108,8 @@ const Notification = ({
           <p className={`text-sm font-medium ${typeStyles.text}`}>{message}</p>
         </motion.div>
         <motion.button
+          type="button"
+          aria-label="Dismiss notification"
           onClick={handleDismiss}
           className="ml-4 text-gray-400 hover:text-gray-600 dark:text-gray-300 dark:hover:text-gray-100 focus:outline-none"
           whileHover={{ rotate: 90 }}
@@ -134,11 +131,13 @@ const Notification = ({
 export const NotificationProvider = ({ children }) => {
   // State to hold all notifications
   const [notifications, setNotifications] = useState([]);
+  const nextId = useRef(0);
   const notificationLimit = useRef(5); // Maximum number of notifications to show at once
 
   // Add a new notification
   const addNotification = useCallback((notification) => {
-    const id = Date.now();
+    // A timestamp would collide for notifications added in the same tick
+    const id = ++nextId.current;
     setNotifications((prev) => {
       if (prev.length >= notificationLimit.current) {
         return [...prev.slice(1), { ...notification, id }];
@@ -162,7 +161,7 @@ export const NotificationProvider = ({ children }) => {
   return (
     <NotificationContext.Provider value={contextValue}>
       {children}
-      <div className="fixed top-4 right-4 z-50 space-y-3 flex flex-col items-end pointer-events-none">
+      <div className="fixed top-20 right-4 left-4 sm:left-auto z-[45] space-y-3 flex flex-col items-end pointer-events-none">
         <AnimatePresence>
           {notifications.map((notification) => (
             <div key={notification.id} className="pointer-events-auto">

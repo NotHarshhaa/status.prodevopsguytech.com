@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Wrench, Calendar, Clock, ChevronDown, ChevronUp, Download, CheckCircle2 } from "lucide-react";
-import { downloadICS } from "../lib/maintenance";
+import { downloadICS, getMaintenanceStatus } from "../lib/maintenance";
 
 export default function MaintenanceBanner({ maintenanceList = [] }) {
   const [expandedId, setExpandedId] = useState(null);
 
   // Filter for active or scheduled maintenance
-  const activeOrUpcoming = maintenanceList.filter(
+  const activeOrUpcoming = maintenanceList
+    .map((m) => ({ ...m, status: getMaintenanceStatus(m) }))
+    .filter(
     (m) => m.status === "in_progress" || m.status === "scheduled"
   );
 
@@ -65,7 +67,7 @@ export default function MaintenanceBanner({ maintenanceList = [] }) {
                     >
                       {item.status.replace("_", " ")}
                     </span>
-                    <span className="text-xs font-mono text-indigo-600 dark:text-[var(--accent)] font-semibold">
+                    <span className="text-xs font-mono text-indigo-600 dark:text-[var(--accent)] font-semibold" suppressHydrationWarning>
                       {countdownText}
                     </span>
                     <span className="text-xs font-mono text-slate-500 dark:text-[var(--text-muted)]">

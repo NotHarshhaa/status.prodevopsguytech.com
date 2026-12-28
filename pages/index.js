@@ -17,6 +17,7 @@ import BadgeStudioModal from "../components/BadgeStudioModal";
 import SLAExportModal from "../components/SLAExportModal";
 import SubscribeModal from "../components/SubscribeModal";
 import { fetchStatusData } from "../lib/utils/statusData";
+import { getInitialStatusProps } from "../lib/initialStatus";
 import { MAINTENANCE_WINDOWS } from "../lib/maintenance";
 import { INCIDENTS } from "../lib/incidents";
 import {
@@ -46,6 +47,7 @@ export default function Home({ isDarkMode = false, onThemeToggle, initialData = 
     initialData?.timestamp ? new Date(initialData.timestamp) : new Date()
   );
   const [refreshing, setRefreshing] = useState(false);
+  const [source, setSource] = useState(null);
   const [fetchError, setFetchError] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -112,6 +114,7 @@ export default function Home({ isDarkMode = false, onThemeToggle, initialData = 
       setSites(newSites);
       setHistorical(data.historical || null);
       setMetrics(data.metrics);
+      setSource(data.source);
       setLastUpdated(new Date(data.timestamp || Date.now()));
     } catch (error) {
       console.error("Failed to fetch status data:", error);
@@ -194,6 +197,7 @@ export default function Home({ isDarkMode = false, onThemeToggle, initialData = 
         isOpen={slaExportOpen}
         onClose={() => setSLAExportOpen(false)}
         sites={sites}
+        historical={historical}
       />
 
       {/* Notification Webhook Subscription Modal */}
@@ -212,6 +216,8 @@ export default function Home({ isDarkMode = false, onThemeToggle, initialData = 
         heroStatus={overall}
         heroTitle={hero.label}
         heroDescription={hero.description}
+        sites={sites}
+        historical={historical}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         onOpenBadgeStudio={() => setBadgeStudioOpen(true)}
         onOpenSLAExport={() => setSLAExportOpen(true)}
@@ -224,7 +230,7 @@ export default function Home({ isDarkMode = false, onThemeToggle, initialData = 
           <MaintenanceBanner maintenanceList={MAINTENANCE_WINDOWS} />
 
           {loading ? (
-            <PageLoader message="Querying live edge probes across 16 global endpoints..." />
+            <PageLoader message="Checking all services..." />
           ) : (
             <>
               {fetchError && (
@@ -309,8 +315,8 @@ export default function Home({ isDarkMode = false, onThemeToggle, initialData = 
                   <PageToolbar
                     lastUpdated={lastUpdated}
                     isRefreshing={refreshing}
-                    onRefresh={() => fetchData(true)}
-                    source={metrics?.source}
+                    onRefresh={fetchData}
+                    source={source}
                     search={searchQuery}
                     onSearchChange={setSearchQuery}
                     searchPlaceholder="Filter services by name..."
@@ -359,7 +365,7 @@ export default function Home({ isDarkMode = false, onThemeToggle, initialData = 
                           {label}
                         </span>
                         <span
-                          className={`px-1.5 py-0.2 rounded text-[10px] font-mono ${
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${
                             statusFilter === id
                               ? "bg-white/20 text-white"
                               : "bg-[var(--page-bg)] text-[var(--text-muted)]"
@@ -399,8 +405,8 @@ export default function Home({ isDarkMode = false, onThemeToggle, initialData = 
                   <PageToolbar
                     lastUpdated={lastUpdated}
                     isRefreshing={refreshing}
-                    onRefresh={() => fetchData(true)}
-                    source={metrics?.source}
+                    onRefresh={fetchData}
+                    source={source}
                     onOpenBadgeStudio={() => setBadgeStudioOpen(true)}
                     onOpenSLAExport={() => setSLAExportOpen(true)}
                   />
@@ -424,7 +430,7 @@ export default function Home({ isDarkMode = false, onThemeToggle, initialData = 
                       <SLAGauge sites={sites} />
                     </div>
                     <div className="lg:col-span-2">
-                      <UptimeSummaryCards sites={sites} />
+                      <UptimeSummaryCards sites={sites} historical={historical} />
                     </div>
                   </div>
 
@@ -449,27 +455,5 @@ export default function Home({ isDarkMode = false, onThemeToggle, initialData = 
 }
 
 export async function getStaticProps() {
-  try {
-    const fs = require("fs");
-    const path = require("path");
-    const dataFilePath = path.join(process.cwd(), "public", "status-data.json");
-    if (fs.existsSync(dataFilePath)) {
-      const initialData = JSON.parse(fs.readFileSync(dataFilePath, "utf8"));
-      return {
-        props: {
-          initialData,
-        },
-        revalidate: 60,
-      };
-    }
-  } catch (e) {
-    console.error("Failed to load initial status data:", e);
-  }
-
-  return {
-    props: {
-      initialData: null,
-    },
-    revalidate: 60,
-  };
+  return getInitialStatusProps();
 }

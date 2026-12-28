@@ -30,10 +30,7 @@ export default function GitHubIncidentTimeline({
     const now = new Date();
 
     for (let i = 0; i < daysToShow; i++) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      d.setHours(0, 0, 0, 0);
-
+      const d = new Date(now.getTime() - i * 86400000);
       const dayStr = d.toISOString().split("T")[0];
       const isToday = i === 0;
       const isYesterday = i === 1;
@@ -43,15 +40,17 @@ export default function GitHubIncidentTimeline({
         return incDate === dayStr;
       });
 
+      const dateLabel = d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      });
       const formattedHeader = isToday
-        ? `Today — ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+        ? `Today — ${dateLabel}`
         : isYesterday
-        ? `Yesterday — ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
-        : d.toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          });
+        ? `Yesterday — ${dateLabel}`
+        : dateLabel;
 
       days.push({
         date: d,
@@ -101,7 +100,7 @@ export default function GitHubIncidentTimeline({
               {day.incidents.length === 0 ? (
                 <div className="text-xs text-[var(--text-muted)] font-mono py-1 flex items-center gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                  <span>No incidents reported today.</span>
+                  <span>No incidents reported{day === dailyTimeline[0] ? " today" : ""}.</span>
                 </div>
               ) : (
                 <div className="space-y-4">

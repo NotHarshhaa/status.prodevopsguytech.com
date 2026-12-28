@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import StatusLayout from "../components/StatusLayout";
 import UptimeSection, { UptimeSummaryCards } from "../components/UptimeSection";
 import SLAGauge from "../components/SLAGauge";
@@ -8,6 +8,7 @@ import CommandPalette from "../components/CommandPalette";
 import BadgeStudioModal from "../components/BadgeStudioModal";
 import SLAExportModal from "../components/SLAExportModal";
 import { fetchStatusData } from "../lib/utils/statusData";
+import { getInitialStatusProps } from "../lib/initialStatus";
 import { getOverallStatus, OVERALL_STATUS } from "../lib/statusTheme";
 import { Download, FileSpreadsheet } from "lucide-react";
 
@@ -23,10 +24,12 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
   const [badgeStudioOpen, setBadgeStudioOpen] = useState(false);
   const [slaExportOpen, setSLAExportOpen] = useState(false);
 
+  const hasData = useRef(Boolean(initialData?.sites?.length));
+
   const loadData = useCallback(async (forceRefresh = false) => {
     try {
-      setRefreshing((prev) => (sites.length > 0 ? true : prev));
-      if (!sites.length) setLoading(true);
+      if (hasData.current) setRefreshing(true);
+      else setLoading(true);
 
       const data = await fetchStatusData({
         preferStatic: false,
@@ -34,6 +37,7 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
       });
 
       setSites(data.sites || []);
+      hasData.current = Boolean(data.sites?.length);
       setHistorical(data.historical || null);
       setLastUpdated(new Date(data.timestamp || Date.now()));
     } catch (err) {
@@ -42,7 +46,7 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
       setLoading(false);
       setRefreshing(false);
     }
-  }, [sites.length]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -74,6 +78,7 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
         isOpen={slaExportOpen}
         onClose={() => setSLAExportOpen(false)}
         sites={sites}
+        historical={historical}
       />
 
       <StatusLayout
@@ -83,6 +88,8 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
         title="Uptime & SLA — ProDevOpsGuy Status"
         description="90-day uptime history and SLA metrics for all ProDevOpsGuy Tech services."
         showHero
+        sites={sites}
+        historical={historical}
         heroStatus={overall}
         heroTitle="Uptime & SLA Telemetry"
         heroDescription="Transparent 90-day availability telemetry and SLA audit reports across all monitored endpoints."
@@ -98,7 +105,7 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
               <PageToolbar
                 lastUpdated={lastUpdated}
                 isRefreshing={refreshing}
-                onRefresh={() => loadData(true)}
+                onRefresh={loadData}
                 onOpenBadgeStudio={() => setBadgeStudioOpen(true)}
                 onOpenSLAExport={() => setSLAExportOpen(true)}
               />
@@ -109,7 +116,7 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
                   <SLAGauge sites={sites} />
                 </div>
                 <div className="lg:col-span-2">
-                  <UptimeSummaryCards sites={sites} />
+                  <UptimeSummaryCards sites={sites} historical={historical} />
                 </div>
               </div>
 
@@ -155,27 +162,5 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
 }
 
 export async function getStaticProps() {
-  try {
-    const fs = require("fs");
-    const path = require("path");
-    const dataFilePath = path.join(process.cwd(), "public", "status-data.json");
-    if (fs.existsSync(dataFilePath)) {
-      const initialData = JSON.parse(fs.readFileSync(dataFilePath, "utf8"));
-      return {
-        props: {
-          initialData,
-        },
-        revalidate: 60,
-      };
-    }
-  } catch (e) {
-    console.error("Failed to load initial status data:", e);
-  }
-
-  return {
-    props: {
-      initialData: null,
-    },
-    revalidate: 60,
-  };
+  return getInitialStatusProps();
 }

@@ -35,29 +35,17 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
     );
   }
 
-  const { hourlyData, dailyData } = siteHistory;
+  const { hourlyData = [], dailyData = [] } = siteHistory;
+  const hasData = (timeRange === '24h' ? hourlyData : dailyData).length > 0;
 
   const prepareChartData = () => {
     if (timeRange === '24h') {
-      // Prepare data for the last 24 hours
+      // Recorded hourly checks
       const labels = hourlyData.map(data =>
-        new Date(data.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        new Date(data.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
       );
 
       const responseTimeData = hourlyData.map(data => data.responseTime);
-
-      const statusColorData = hourlyData.map(data => {
-        switch (data.status) {
-          case 'operational':
-            return 'rgba(16, 185, 129, 0.2)'; // Green
-          case 'degraded':
-            return 'rgba(245, 158, 11, 0.2)'; // Yellow
-          case 'outage':
-            return 'rgba(239, 68, 68, 0.2)'; // Red
-          default:
-            return 'rgba(107, 114, 128, 0.2)'; // Gray
-        }
-      });
 
       return {
         labels,
@@ -66,7 +54,7 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
             label: 'Response Time (ms)',
             data: responseTimeData,
             borderColor: 'rgba(59, 130, 246, 1)', // Blue
-            backgroundColor: statusColorData,
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
             fill: true,
             tension: 0.4,
             borderWidth: 2,
@@ -83,9 +71,9 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
         ]
       };
     } else {
-      // Prepare data for the last 30 days
+      // Recorded daily averages
       const labels = dailyData.map(data =>
-        new Date(data.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' })
+        new Date(data.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric', timeZone: 'UTC' })
       );
 
       return {
@@ -134,7 +122,7 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
           usePointStyle: true,
           boxWidth: 10,
           padding: 20,
-          color: 'rgb(var(--foreground-rgb))'
+          color: '#94a3b8'
         },
       },
       tooltip: {
@@ -152,7 +140,7 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
     scales: {
       x: {
         ticks: {
-          color: 'rgb(var(--foreground-rgb))',
+          color: '#94a3b8',
           maxRotation: 45,
           minRotation: 45,
         },
@@ -169,10 +157,10 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
         title: {
           display: true,
           text: 'Response Time (ms)',
-          color: 'rgb(var(--foreground-rgb))',
+          color: '#94a3b8',
         },
         ticks: {
-          color: 'rgb(var(--foreground-rgb))',
+          color: '#94a3b8',
         },
         grid: {
           color: 'rgba(107, 114, 128, 0.1)',
@@ -183,15 +171,15 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
           type: 'linear',
           display: true,
           position: 'right',
-          min: 98.5,
+          min: 0,
           max: 100,
           title: {
             display: true,
             text: 'Uptime (%)',
-            color: 'rgb(var(--foreground-rgb))',
+            color: '#94a3b8',
           },
           ticks: {
-            color: 'rgb(var(--foreground-rgb))',
+            color: '#94a3b8',
           },
           grid: {
             drawOnChartArea: false,
@@ -215,10 +203,10 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
           <h3 className="text-base font-semibold truncate">{siteName}</h3>
           <div className="flex gap-2">
             <button type="button" onClick={() => setTimeRange("24h")} className={tabClass(timeRange === "24h")}>
-              24 Hours
+              Hourly
             </button>
             <button type="button" onClick={() => setTimeRange("30d")} className={tabClass(timeRange === "30d")}>
-              30 Days
+              Daily
             </button>
           </div>
         </div>
@@ -226,15 +214,21 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
       {embedded && (
         <div className="flex gap-2 mb-4">
           <button type="button" onClick={() => setTimeRange("24h")} className={tabClass(timeRange === "24h")}>
-            24 Hours
+            Hourly
           </button>
           <button type="button" onClick={() => setTimeRange("30d")} className={tabClass(timeRange === "30d")}>
-            30 Days
+            Daily
           </button>
         </div>
       )}
       <div className="h-48 sm:h-64">
-        <Line data={chartData} options={chartOptions} />
+        {hasData ? (
+          <Line data={chartData} options={chartOptions} />
+        ) : (
+          <div className="h-full flex items-center justify-center text-sm text-[var(--text-muted)]">
+            No history recorded yet
+          </div>
+        )}
       </div>
       <div className="mt-3 text-xs text-[var(--text-muted)]">
         {timeRange === "24h" ? (
@@ -253,7 +247,7 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
             </span>
           </div>
         ) : (
-          <p>30-day historical data showing average response times and uptime</p>
+          <p>Daily history showing average response times and uptime</p>
         )}
       </div>
     </div>

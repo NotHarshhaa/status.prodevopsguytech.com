@@ -166,6 +166,7 @@ export default function Header({
                 className="md:hidden p-2.5 rounded-xl text-[var(--text-muted)] hover:bg-[rgba(0,212,170,0.08)] transition-colors"
                 onClick={() => setMenuOpen(!menuOpen)}
                 aria-label="Toggle menu"
+                aria-expanded={menuOpen}
               >
                 {menuOpen ? (
                   <X className="h-5 w-5" />

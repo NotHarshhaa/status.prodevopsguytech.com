@@ -26,7 +26,10 @@ export default async function handler(req, res) {
       );
 
       if (Array.isArray(ghRes.data)) {
-        const parsed = ghRes.data.map((issue) => {
+        const parsed = ghRes.data
+          // The issues endpoint also returns pull requests
+          .filter((issue) => !issue.pull_request)
+          .map((issue) => {
           const isClosed = issue.state === "closed";
           return {
             id: `GH-${issue.number}`,

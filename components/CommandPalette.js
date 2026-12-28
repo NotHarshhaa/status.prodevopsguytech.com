@@ -17,6 +17,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { COMPONENT_STATUS } from "../lib/statusTheme";
+import { useModal } from "../lib/useModal";
 
 export default function CommandPalette({
   isOpen,
@@ -33,6 +34,13 @@ export default function CommandPalette({
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
+  const selectedRef = useRef(null);
+  useModal(isOpen, onClose);
+
+  // Keep the highlighted item visible during keyboard navigation
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({ block: "nearest" });
+  }, [selectedIndex]);
 
   // Auto focus input on open
   useEffect(() => {
@@ -76,10 +84,8 @@ export default function CommandPalette({
         title: "Force Refresh Status",
         subtitle: "Trigger immediate live health probe across all endpoints",
         icon: RefreshCw,
-        shortcut: "R",
-        perform: () => {
-          onRefresh?.();
-        },
+        enabled: Boolean(onRefresh),
+        perform: () => onRefresh(),
       },
       {
         id: "act-theme",
@@ -87,10 +93,8 @@ export default function CommandPalette({
         title: isDarkMode ? "Switch to Light Theme" : "Switch to Dark Theme",
         subtitle: "Toggle visual color mode",
         icon: isDarkMode ? Sun : Moon,
-        shortcut: "T",
-        perform: () => {
-          onThemeToggle?.();
-        },
+        enabled: Boolean(onThemeToggle),
+        perform: () => onThemeToggle(),
       },
       {
         id: "act-badge",
@@ -98,10 +102,8 @@ export default function CommandPalette({
         title: "Status Badge Studio",
         subtitle: "Generate dynamic SVG badges for GitHub READMEs & docs",
         icon: Shield,
-        shortcut: "B",
-        perform: () => {
-          onOpenBadgeStudio?.();
-        },
+        enabled: Boolean(onOpenBadgeStudio),
+        perform: () => onOpenBadgeStudio(),
       },
       {
         id: "act-export",
@@ -109,10 +111,8 @@ export default function CommandPalette({
         title: "Export SLA & Audit Report",
         subtitle: "Download CSV, JSON, or executive audit summary",
         icon: Download,
-        shortcut: "E",
-        perform: () => {
-          onOpenSLAExport?.();
-        },
+        enabled: Boolean(onOpenSLAExport),
+        perform: () => onOpenSLAExport(),
       },
       {
         id: "act-subscribe",
@@ -120,12 +120,10 @@ export default function CommandPalette({
         title: "Notification Webhooks & Alerts",
         subtitle: "Configure Discord, Slack, email & RSS notifications",
         icon: Bell,
-        shortcut: "S",
-        perform: () => {
-          onOpenSubscribe?.();
-        },
+        enabled: Boolean(onOpenSubscribe),
+        perform: () => onOpenSubscribe(),
       },
-    ];
+    ].filter((action) => action.enabled !== false);
   }, [router, onRefresh, onThemeToggle, isDarkMode, onOpenBadgeStudio, onOpenSLAExport, onOpenSubscribe]);
 
   // Service items
@@ -172,7 +170,7 @@ export default function CommandPalette({
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setSelectedIndex((prev) =>
-          prev > 0 ? prev - 1 : filteredItems.length - 1
+          prev > 0 ? prev - 1 : Math.max(0, filteredItems.length - 1)
         );
       } else if (e.key === "Enter") {
         e.preventDefault();
@@ -180,9 +178,6 @@ export default function CommandPalette({
           filteredItems[selectedIndex].perform();
           onClose();
         }
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
       }
     }
 
@@ -206,6 +201,7 @@ export default function CommandPalette({
         className="relative w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] shadow-2xl overflow-hidden flex flex-col max-h-[75vh] animate-in fade-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
+        aria-label="Command palette"
       >
         {/* Search Input Bar */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border)] bg-[var(--surface)]">
@@ -213,6 +209,7 @@ export default function CommandPalette({
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search commands and services"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -242,6 +239,7 @@ export default function CommandPalette({
                 return (
                   <div
                     key={item.id}
+                    ref={isSelected ? selectedRef : null}
                     onClick={() => {
                       item.perform();
                       onClose();
@@ -287,11 +285,6 @@ export default function CommandPalette({
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 ml-3">
-                      {item.shortcut && (
-                        <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-200/50 dark:bg-slate-800/80 border border-[var(--border)] text-[var(--text-muted)]">
-                          {item.shortcut}
-                        </kbd>
-                      )}
                       <ChevronRight
                         className={`h-4 w-4 text-[var(--text-muted)] transition-transform ${
                           isSelected ? "translate-x-0.5 text-[var(--accent)]" : "opacity-40"

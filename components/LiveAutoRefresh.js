@@ -18,12 +18,19 @@ export default function LiveAutoRefresh({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
-  const triggerRefresh = useCallback(() => {
-    if (onRefresh && !isRefreshing) {
-      onRefresh();
+  // Keep the latest props reachable without restarting the timer
+  const latest = useRef({ onRefresh, isRefreshing });
+  useEffect(() => {
+    latest.current = { onRefresh, isRefreshing };
+  });
+
+  const triggerRefresh = useCallback(
+    (force) => {
+      if (!latest.current.isRefreshing) latest.current.onRefresh?.(force);
       setTimeLeft(intervalSec);
-    }
-  }, [onRefresh, isRefreshing, intervalSec]);
+    },
+    [intervalSec],
+  );
 
   // Click outside to close menu
   useEffect(() => {
@@ -40,18 +47,13 @@ export default function LiveAutoRefresh({
   useEffect(() => {
     if (isPaused || intervalSec === 0) return;
 
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          triggerRefresh();
-          return intervalSec;
-        }
-        return prev - 1;
-      });
+    const timer = setTimeout(() => {
+      if (timeLeft <= 1) triggerRefresh(false);
+      else setTimeLeft(timeLeft - 1);
     }, 1000);
 
-    return () => clearInterval(timer);
-  }, [isPaused, intervalSec, triggerRefresh]);
+    return () => clearTimeout(timer);
+  }, [isPaused, intervalSec, timeLeft, triggerRefresh]);
 
   // Reset countdown if interval changed
   const handleSelectInterval = (sec) => {
@@ -102,10 +104,10 @@ export default function LiveAutoRefresh({
 
         {/* Status text */}
         <span className="text-[11px] font-medium text-[var(--text-muted)] min-w-[55px]">
-          {isPaused
-            ? "Paused"
-            : intervalSec === 0
+          {intervalSec === 0
             ? "Manual"
+            : isPaused
+            ? "Paused"
             : `${timeLeft}s sync`}
         </span>
 
@@ -115,6 +117,7 @@ export default function LiveAutoRefresh({
             type="button"
             onClick={() => setIsPaused(!isPaused)}
             className="p-1 rounded-md hover:bg-slate-200/50 dark:hover:bg-slate-800/60 text-[var(--text-muted)] hover:text-[var(--text)] transition-colors ml-1"
+            aria-label={isPaused ? "Resume auto-refresh" : "Pause auto-refresh"}
             title={isPaused ? "Resume auto-refresh" : "Pause auto-refresh"}
           >
             {isPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
@@ -127,6 +130,7 @@ export default function LiveAutoRefresh({
           onClick={() => setMenuOpen(!menuOpen)}
           className="p-1 rounded-md hover:bg-slate-200/50 dark:hover:bg-slate-800/60 text-[var(--text-muted)] transition-colors"
           title="Change interval"
+          aria-label="Change refresh interval"
         >
           <ChevronDown className="h-3 w-3" />
         </button>
@@ -136,7 +140,7 @@ export default function LiveAutoRefresh({
       <button
         type="button"
         onClick={() => {
-          triggerRefresh();
+          triggerRefresh(true);
         }}
         disabled={isRefreshing}
         className="status-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1.5"

@@ -20,11 +20,9 @@ export default function LatencySparkline({
 
   // Normalize data points
   const points = useMemo(() => {
-    if (!data || data.length === 0) {
-      // Fallback baseline points
-      return [120, 115, 125, 130, 122, 118, 124, 128, 121, 126, 119, 122];
-    }
-    return data.map((d) => (typeof d === "number" ? d : d.responseTime || 100));
+    return (data || [])
+      .map((d) => (typeof d === "number" ? d : d?.responseTime))
+      .filter((v) => typeof v === "number");
   }, [data]);
 
   const { min, max, avg, pathD, areaD, coordinates } = useMemo(() => {
@@ -64,6 +62,19 @@ export default function LatencySparkline({
 
     return { min: minVal, max: maxVal, avg: avgVal, pathD: p, areaD: a, coordinates: coords };
   }, [points, width, height]);
+
+  // A trend needs at least two measured samples
+  if (points.length < 2) {
+    return (
+      <span
+        className={`inline-block text-center text-[10px] font-mono text-[var(--text-muted)] ${className}`}
+        style={{ width }}
+        title="Not enough samples for a trend yet"
+      >
+        —
+      </span>
+    );
+  }
 
   // Color selection based on health
   const strokeColor =

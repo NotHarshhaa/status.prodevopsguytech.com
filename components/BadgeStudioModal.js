@@ -8,10 +8,12 @@ import {
   ExternalLink,
   Sparkles,
 } from "lucide-react";
+import { useModal } from "../lib/useModal";
 
 export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
   const [selectedSiteId, setSelectedSiteId] = useState("overall");
   const [copiedType, setCopiedType] = useState(null);
+  useModal(isOpen, onClose);
 
   const selectedSite = useMemo(() => {
     if (selectedSiteId === "overall") {
@@ -65,9 +67,10 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
 
       {/* Modal */}
       <div
-        className="relative w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] shadow-2xl p-6 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
+        className="relative w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] shadow-2xl p-6 max-h-[90vh] overflow-y-auto flex flex-col animate-in fade-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
+        aria-label="Status Badge Studio"
       >
         <button
           type="button"
@@ -93,10 +96,11 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
         {/* Target Site Selector */}
         <div className="space-y-4">
           <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+            <label htmlFor="badge-site" className="block text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
               Select Target Service
             </label>
             <select
+              id="badge-site"
               value={selectedSiteId}
               onChange={(e) => setSelectedSiteId(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-sm font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
@@ -118,6 +122,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
             <div className="p-2 rounded bg-white dark:bg-black/40 border border-slate-200 dark:border-slate-800 shadow-xs">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
+                key={selectedSite.badgeEndpoint}
                 src={selectedSite.badgeEndpoint}
                 alt={selectedSite.name}
                 className="h-6"
@@ -127,7 +132,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
               />
             </div>
             <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-medium">
-              Auto-refreshes every 30s with live HTTP telemetry
+              Reflects the latest recorded status check
             </span>
           </div>
 

@@ -24,6 +24,7 @@ export default async function handler(req, res) {
 
     // Check status data for any active issues
     let activeIssues = [];
+    let checkedAt = new Date();
     try {
       const dataFilePath = path.join(process.cwd(), 'public', 'status-data.json');
       if (fs.existsSync(dataFilePath)) {
@@ -31,6 +32,7 @@ export default async function handler(req, res) {
         const data = JSON.parse(fileContent);
         if (data?.metrics?.sitesWithIssues?.length > 0) {
           activeIssues = data.metrics.sitesWithIssues;
+          if (data.timestamp) checkedAt = new Date(data.timestamp);
         }
       }
     } catch (e) {}
@@ -43,8 +45,8 @@ export default async function handler(req, res) {
     <item>
       <title>${escapeXml(`[Active Alert] ${issue.name} - ${issue.statusText || issue.status}`)}</title>
       <link>${siteUrl}/site/${escapeXml(issue.id)}</link>
-      <guid isPermaLink="false">alert-${issue.id}-${new Date().toISOString().slice(0, 10)}</guid>
-      <pubDate>${new Date().toUTCString()}</pubDate>
+      <guid isPermaLink="false">alert-${escapeXml(issue.id)}-${checkedAt.toISOString().slice(0, 10)}</guid>
+      <pubDate>${checkedAt.toUTCString()}</pubDate>
       <description>${escapeXml(`Service ${issue.name} is currently in status: ${issue.status}. Detailed message: ${issue.statusText}`)}</description>
     </item>`);
     }

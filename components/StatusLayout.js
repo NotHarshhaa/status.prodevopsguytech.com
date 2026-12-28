@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Header from "./Header";
 import Footer from "./Footer";
+import { getAverageUptime, formatUptime } from "../lib/statusTheme";
 
 export default function StatusLayout({
   children,
@@ -23,6 +24,8 @@ export default function StatusLayout({
   heroStatus,
   heroTitle,
   heroDescription,
+  sites = [],
+  historical = null,
   onOpenCommandPalette,
   onOpenBadgeStudio,
   onOpenSLAExport,
@@ -59,6 +62,8 @@ export default function StatusLayout({
           status={status}
           title={heroTitle}
           description={heroDescription}
+          sites={sites}
+          historical={historical}
         />
       )}
 
@@ -73,7 +78,13 @@ export default function StatusLayout({
  * GitHub Status & GitLab Status Style Hero Banner
  * High-visibility, clean enterprise operational card with SLA telemetry badges.
  */
-function GitHubStyleHeroBanner({ status, title, description }) {
+function GitHubStyleHeroBanner({ status, title, description, sites, historical }) {
+  const latencies = sites.map((s) => s.responseTime).filter((v) => v != null);
+  const avgLatency = latencies.length
+    ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
+    : null;
+  const validCerts = sites.filter((s) => s.ssl?.valid).length;
+
   const isOp = status === "operational";
   const isDegraded = status === "degraded";
   const isOutage = status === "outage";
@@ -91,7 +102,7 @@ function GitHubStyleHeroBanner({ status, title, description }) {
     : isDegraded
     ? {
         bg: "bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-500/30",
-        badgeBg: "bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold",
+        badgeBg: "bg-amber-700 text-white dark:bg-amber-500 dark:text-slate-950 font-bold",
         icon: <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400 shrink-0 animate-pulse" />,
         heading: title || "Active Performance Degradation",
         sub: description || "Some services are currently experiencing latency or elevated error rates.",
@@ -152,16 +163,16 @@ function GitHubStyleHeroBanner({ status, title, description }) {
             {/* Right: GitHub / AWS Style Telemetry Chips */}
             <div className="flex flex-wrap lg:flex-col gap-2 shrink-0 font-mono text-xs">
               <div className="px-3.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-[var(--border)] bg-white/90 dark:bg-slate-950/60 shadow-xs flex items-center justify-between gap-3 min-w-[170px]">
-                <span className="text-[10px] uppercase font-semibold text-slate-500 dark:text-[var(--text-muted)]">90-Day SLA</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">99.98%</span>
+                <span className="text-[10px] uppercase font-semibold text-slate-500 dark:text-[var(--text-muted)]">90-Day Uptime</span>
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatUptime(getAverageUptime(sites, historical))}</span>
               </div>
               <div className="px-3.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-[var(--border)] bg-white/90 dark:bg-slate-950/60 shadow-xs flex items-center justify-between gap-3 min-w-[170px]">
-                <span className="text-[10px] uppercase font-semibold text-slate-500 dark:text-[var(--text-muted)]">Probe Latency</span>
-                <span className="font-bold text-teal-600 dark:text-[var(--accent)]">~142ms</span>
+                <span className="text-[10px] uppercase font-semibold text-slate-500 dark:text-[var(--text-muted)]">Avg Response</span>
+                <span className="font-bold text-teal-600 dark:text-[var(--accent)]">{avgLatency != null ? `${avgLatency}ms` : "—"}</span>
               </div>
               <div className="px-3.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-[var(--border)] bg-white/90 dark:bg-slate-950/60 shadow-xs flex items-center justify-between gap-3 min-w-[170px]">
-                <span className="text-[10px] uppercase font-semibold text-slate-500 dark:text-[var(--text-muted)]">TLS Health</span>
-                <span className="font-bold text-blue-600 dark:text-blue-400">Verified</span>
+                <span className="text-[10px] uppercase font-semibold text-slate-500 dark:text-[var(--text-muted)]">Valid TLS</span>
+                <span className="font-bold text-blue-600 dark:text-blue-400">{sites.length ? `${validCerts}/${sites.length}` : "—"}</span>
               </div>
             </div>
           </div>

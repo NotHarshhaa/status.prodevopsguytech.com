@@ -4,9 +4,18 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { toggleDarkMode, applyDarkModeClass } from "../lib/utils";
 
+// localStorage throws when the browser blocks site data
+function readSavedMode() {
+  try {
+    return localStorage.getItem("darkMode");
+  } catch {
+    return null;
+  }
+}
+
 function readDarkModePreference() {
   if (typeof window === "undefined") return false;
-  const savedPreference = localStorage.getItem("darkMode");
+  const savedPreference = readSavedMode();
   const systemPrefersDark = window.matchMedia(
     "(prefers-color-scheme: dark)"
   ).matches;
@@ -26,7 +35,7 @@ function MyApp({ Component, pageProps }) {
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handleChange = (e) => {
-      const savedMode = localStorage.getItem("darkMode");
+      const savedMode = readSavedMode();
       if (savedMode === null) {
         setIsDarkMode(e.matches);
         applyDarkModeClass(e.matches);
@@ -38,15 +47,9 @@ function MyApp({ Component, pageProps }) {
   }, []);
 
   const handleThemeToggle = (nextMode) => {
-    if (typeof nextMode === "boolean") {
-      setIsDarkMode(nextMode);
-      applyDarkModeClass(nextMode);
-      localStorage.setItem("darkMode", nextMode ? "true" : "false");
-    } else {
-      setIsDarkMode((prev) => {
-        return toggleDarkMode(prev);
-      });
-    }
+    const next = typeof nextMode === "boolean" ? nextMode : !isDarkMode;
+    toggleDarkMode(!next); // applies the class and saves the preference
+    setIsDarkMode(next);
   };
 
   return (

@@ -9,42 +9,64 @@ import {
   Clock,
   ShieldCheck,
 } from "lucide-react";
+import {
+  generateUptimeHistory,
+  getUptimePercent,
+  getAverageUptime,
+  formatUptime,
+} from "../lib/statusTheme";
+import { useModal } from "../lib/useModal";
 
-export default function SLAExportModal({ isOpen, onClose, sites = [] }) {
+export default function SLAExportModal({ isOpen, onClose, sites = [], historical = null }) {
   const [periodDays, setPeriodDays] = useState(90);
+  useModal(isOpen, onClose);
 
   // Compute metrics
   const report = useMemo(() => {
-    const totalSites = sites.length || 1;
-
+    const average = (values) => {
+      const known = values.filter((v) => v != null);
+      return known.length
+        ? Math.round(known.reduce((a, b) => a + b, 0) / known.length)
+        : null;
+    };
     const serviceRows = sites.map((s) => {
-      const uptime =
-        s.status === "operational" ? 99.98 : s.status === "degraded" ? 99.2 : 98.4;
-      const latency = s.responseTime || 150;
-      const downtimeMinutes = Math.round(
-        ((100 - uptime) / 100) * periodDays * 24 * 60
+      const history = generateUptimeHistory(
+        s.id,
+        s.status,
+        periodDays,
+        historical?.daily?.[s.id],
       );
+      const uptime = getUptimePercent(history);
+      const recorded = history.map((day) => day.avgResponseTime);
 
       return {
         id: s.id,
         name: s.name,
         url: s.url,
         status: s.status,
-        uptimeValue: uptime,
-        uptimePercentage: uptime.toFixed(2),
-        avgResponseTime: latency,
-        downtimeMinutes,
-        sslValidDays: s.ssl?.daysRemaining || 60,
+        uptimePercentage: uptime,
+        avgResponseTime: average(recorded) ?? s.responseTime ?? null,
+        // Covers only days with recorded checks; gaps are not extrapolated
+        downtimeMinutes:
+          uptime == null
+            ? null
+            : Math.round(
+                history.reduce(
+                  (sum, day) =>
+                    sum + (day.checks ? ((100 - day.uptime) / 100) * 24 * 60 : 0),
+                  0,
+                ),
+              ),
+        sslValidDays: s.ssl?.daysRemaining ?? null,
       };
     });
 
-    const sumUptime = serviceRows.reduce((acc, r) => acc + r.uptimeValue, 0);
-    const sumLatency = serviceRows.reduce((acc, r) => acc + r.avgResponseTime, 0);
-    const degradedOrOutageCount = serviceRows.filter((r) => r.status !== "operational").length;
-
-    const overallUptime = (sumUptime / totalSites).toFixed(2);
-    const avgLatency = Math.round(sumLatency / totalSites);
-    const totalDowntimeMinutes = serviceRows.reduce((acc, r) => acc + r.downtimeMinutes, 0);
+    const overallUptime = getAverageUptime(sites, historical, periodDays);
+    const avgLatency = average(serviceRows.map((r) => r.avgResponseTime));
+    const totalDowntimeMinutes = serviceRows.reduce(
+      (acc, r) => acc + (r.downtimeMinutes ?? 0),
+      0,
+    );
 
     return {
       periodDays,
@@ -52,11 +74,11 @@ export default function SLAExportModal({ isOpen, onClose, sites = [] }) {
       overallUptime,
       avgLatency,
       totalDowntimeMinutes,
-      activeIssues: degradedOrOutageCount,
-      totalServices: totalSites,
+      activeIssues: sites.filter((s) => s.status !== "operational").length,
+      totalServices: sites.length,
       services: serviceRows,
     };
-  }, [sites, periodDays]);
+  }, [sites, historical, periodDays]);
 
   if (!isOpen) return null;
 
@@ -78,19 +100,16 @@ export default function SLAExportModal({ isOpen, onClose, sites = [] }) {
       `"${s.name}"`,
       `"${s.url}"`,
       `"${s.status}"`,
-      `"${s.uptimePercentage}%"`,
-      s.avgResponseTime,
-      s.downtimeMinutes,
-      s.sslValidDays,
+      s.uptimePercentage ?? "",
+      s.avgResponseTime ?? "",
+      s.downtimeMinutes ?? "",
+      s.sslValidDays ?? "",
     ]);
 
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-
-    const encodedUri = encodeURI(csvContent);
+    const csv = [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.href = url;
     link.setAttribute(
       "download",
       `prodevopsguy-sla-report-${periodDays}d-${new Date().toISOString().slice(0, 10)}.csv`
@@ -98,6 +117,7 @@ export default function SLAExportModal({ isOpen, onClose, sites = [] }) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   // Export JSON
@@ -133,9 +153,10 @@ export default function SLAExportModal({ isOpen, onClose, sites = [] }) {
 
       {/* Modal */}
       <div
-        className="relative w-full max-w-2xl rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] shadow-2xl p-6 overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-150"
+        className="relative w-full max-w-2xl rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] shadow-2xl p-6 overflow-y-auto flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
+        aria-label="Export SLA and audit report"
       >
         <button
           type="button"
@@ -153,7 +174,7 @@ export default function SLAExportModal({ isOpen, onClose, sites = [] }) {
           <div>
             <h3 className="text-lg font-bold">Export SLA & Audit Report</h3>
             <p className="text-xs text-[var(--text-muted)]">
-              Generate compliance-ready SLA availability reports for stakeholders and DevOps audits.
+              Availability calculated from recorded checks. Periods without checks are excluded.
             </p>
           </div>
         </div>
@@ -185,8 +206,8 @@ export default function SLAExportModal({ isOpen, onClose, sites = [] }) {
             <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
               System SLA Uptime
             </span>
-            <span className="text-lg font-bold text-emerald-400 font-mono mt-0.5 block">
-              {report.overallUptime}%
+            <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5 block">
+              {formatUptime(report.overallUptime)}
             </span>
           </div>
 
@@ -195,15 +216,15 @@ export default function SLAExportModal({ isOpen, onClose, sites = [] }) {
               Avg Response Time
             </span>
             <span className="text-lg font-bold text-[var(--accent)] font-mono mt-0.5 block">
-              {report.avgLatency}ms
+              {report.avgLatency != null ? `${report.avgLatency}ms` : "—"}
             </span>
           </div>
 
           <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-center">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
-              Total Downtime
+              Est. Downtime
             </span>
-            <span className="text-lg font-bold font-mono text-slate-300 mt-0.5 block">
+            <span className="text-lg font-bold font-mono text-[var(--text)] mt-0.5 block">
               {report.totalDowntimeMinutes}m
             </span>
           </div>
@@ -233,14 +254,14 @@ export default function SLAExportModal({ isOpen, onClose, sites = [] }) {
               {report.services.map((s) => (
                 <tr key={s.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                   <td className="p-2.5 font-medium truncate max-w-[180px]">{s.name}</td>
-                  <td className="p-2.5 text-right text-emerald-400 font-semibold">
-                    {s.uptimePercentage}%
+                  <td className="p-2.5 text-right text-emerald-600 dark:text-emerald-400 font-semibold">
+                    {formatUptime(s.uptimePercentage)}
                   </td>
                   <td className="p-2.5 text-right text-[var(--text-muted)]">
-                    {s.avgResponseTime}ms
+                    {s.avgResponseTime != null ? `${s.avgResponseTime}ms` : "—"}
                   </td>
                   <td className="p-2.5 text-right text-[var(--text-muted)]">
-                    {s.downtimeMinutes}m
+                    {s.downtimeMinutes != null ? `${s.downtimeMinutes}m` : "—"}
                   </td>
                 </tr>
               ))}
