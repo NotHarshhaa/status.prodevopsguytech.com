@@ -289,66 +289,58 @@ function classifyResponse(statusCode, responseTime) {
   return { status: 'operational', statusText: 'Operational' };
 }
 
+/** Probes one endpoint and describes the outcome; never throws */
+async function checkEndpoint(site, endpoint) {
+  try {
+    const { response, responseTime } = await probeEndpoint(site, endpoint);
+    const statusCode = response.status;
+    const healthy = statusCode >= 200 && statusCode < 300;
+    // Vercel bot challenge = site is up, automated checks are blocked
+    const challenged = isVercelBotChallenge(response);
+    const up = healthy || challenged;
+
+    return {
+      ...(challenged
+        ? { status: 'operational', statusText: 'Operational' }
+        : classifyResponse(statusCode, responseTime)),
+      statusCode,
+      responseTime,
+      error: up ? null : `HTTP ${statusCode}`,
+      workingEndpoint: up ? endpoint : null,
+    };
+  } catch (err) {
+    console.log(`Endpoint ${endpoint} failed for ${site.name}: ${err.message}`);
+    return {
+      status: 'outage',
+      statusText: 'Unreachable',
+      statusCode: null,
+      responseTime: null,
+      error: err.message,
+      workingEndpoint: null,
+    };
+  }
+}
+
 /**
- * Probes a site's endpoints. The first healthy endpoint wins; otherwise the
- * main page's result is reported. Only transient failures are retried.
+ * Probes a site's main page, then all of its endpoints at once if that is not
+ * healthy, so one hanging path neither hides a working one nor adds up timeouts.
+ * The first healthy endpoint wins; otherwise the main page's result is reported.
+ * Only transient failures are retried further.
  */
 async function probeSite(site) {
   const endpoints = site.healthEndpoints || ['/'];
   const maxRetries = 3;
-  let result = null;
+  let result = await checkEndpoint(site, endpoints[0]);
 
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    if (attempt > 0) await sleep(Math.pow(2, attempt - 1) * 1000);
-    result = null;
-
-    for (const endpoint of endpoints) {
-      let probe;
-      try {
-        probe = await probeEndpoint(site, endpoint);
-      } catch (err) {
-        console.log(`Endpoint ${endpoint} failed for ${site.name}: ${err.message}`);
-        // The host did not answer, so its other paths won't either
-        result = result || {
-          status: 'outage',
-          statusText: 'Unreachable',
-          statusCode: null,
-          responseTime: null,
-          error: err.message,
-          workingEndpoint: null,
-        };
-        break;
-      }
-
-      const { response, responseTime } = probe;
-      const statusCode = response.status;
-      const healthy = statusCode >= 200 && statusCode < 300;
-
-      // Vercel bot challenge = site is up, automated checks are blocked
-      if (healthy || isVercelBotChallenge(response)) {
-        return {
-          ...(healthy
-            ? classifyResponse(statusCode, responseTime)
-            : { status: 'operational', statusText: 'Operational' }),
-          statusCode,
-          responseTime,
-          error: null,
-          workingEndpoint: endpoint,
-        };
-      }
-
-      result = result || {
-        ...classifyResponse(statusCode, responseTime),
-        statusCode,
-        responseTime,
-        error: `HTTP ${statusCode}`,
-        workingEndpoint: null,
-      };
-    }
-
+  for (let attempt = 1; attempt <= maxRetries && !result.workingEndpoint; attempt++) {
     const { statusCode } = result;
     const transient = statusCode === null || statusCode === 429 || statusCode >= 500;
-    if (!transient) break;
+    const untriedEndpoints = attempt === 1 && endpoints.length > 1;
+    if (!transient && !untriedEndpoints) break;
+    if (transient) await sleep(Math.pow(2, attempt - 1) * 1000);
+
+    const results = await Promise.all(endpoints.map(endpoint => checkEndpoint(site, endpoint)));
+    result = results.find(r => r.workingEndpoint) || results[0];
   }
 
   return result;
