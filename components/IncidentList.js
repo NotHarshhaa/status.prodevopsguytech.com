@@ -101,9 +101,9 @@ export function IncidentCard({ incident, defaultExpanded = false }) {
           Incident timeline
           <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" />
         </summary>
-        <div className="px-5 pb-6 relative">
-          <div className="incident-timeline-line" />
-          <ul className="space-y-5">
+        <div className="px-5 pb-6">
+          <ul className="space-y-5 relative">
+            <li aria-hidden="true" className="incident-timeline-line !mt-0" />
             {incident.updates.map((update, i) => {
               const st = INCIDENT_STATUS[update.status] || INCIDENT_STATUS.investigating;
               return (

@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { validateWebhookUrl } from "../../lib/utils/webhook";
 
 /**
  * Enhanced Subscription API Endpoint
@@ -18,13 +19,16 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Valid email address is required" });
     }
   } else if (["slack", "discord", "custom"].includes(type)) {
-    if (!webhookUrl || typeof webhookUrl !== "string" || !webhookUrl.startsWith("http")) {
-      return res.status(400).json({ error: "Valid webhook URL is required" });
+    const invalid = validateWebhookUrl(type, webhookUrl);
+    if (invalid) {
+      return res.status(400).json({ error: invalid });
     }
+  } else {
+    return res.status(400).json({ error: "Unknown subscription type" });
   }
 
-  const sanitizedEmail = email ? email.trim().toLowerCase() : null;
-  const sanitizedWebhook = webhookUrl ? webhookUrl.trim() : null;
+  const sanitizedEmail = type === "email" ? email.trim().toLowerCase() : null;
+  const sanitizedWebhook = type !== "email" ? webhookUrl.trim() : null;
 
   try {
     const dataDir = path.join(process.cwd(), "data");
@@ -73,9 +77,8 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     console.error("Error saving subscriber:", error);
-    return res.status(200).json({
-      success: true,
-      message: "Subscription noted.",
+    return res.status(500).json({
+      error: "Could not save your subscription. Please try again later.",
     });
   }
 }

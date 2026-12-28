@@ -4,6 +4,10 @@ import { motion } from "framer-motion";
 import {
   generateUptimeHistory,
   getUptimePercent,
+  getSiteUptime,
+  getAverageUptime,
+  formatUptime,
+  describeDay,
   COMPONENT_STATUS,
 } from "../lib/statusTheme";
 
@@ -36,6 +40,7 @@ export default function UptimeSection({
             { label: "Degraded", color: DAY_COLORS.degraded },
             { label: "Outage", color: DAY_COLORS.outage },
             { label: "Maintenance", color: DAY_COLORS.maintenance },
+            { label: "No data", color: DAY_COLORS.default },
           ].map(({ label, color }) => (
             <span key={label} className="inline-flex items-center gap-1.5">
               <span className={`h-2.5 w-2.5 rounded-[3px] ${color}`} />
@@ -87,30 +92,25 @@ function UptimeRow({ site, days, compact, index, siteDailyData }) {
           </Link>
         </div>
         <span className={`text-sm font-bold tabular-nums font-mono flex-shrink-0 ${
-          uptime >= 99.9
+          uptime == null
+            ? "text-[var(--text-muted)]"
+            : uptime >= 99.9
             ? "text-emerald-600 dark:text-emerald-400"
             : uptime >= 99
               ? "text-amber-600 dark:text-amber-400"
               : "text-red-600 dark:text-red-400"
         }`}>
-          {uptime}%
+          {formatUptime(uptime)}
         </span>
       </div>
       <div className="flex gap-[2px] rounded-lg overflow-hidden">
         {history.map((day, i) => {
           const color = DAY_COLORS[day.status] || DAY_COLORS.default;
-          const dateLabel = new Date(day.date).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-          });
-          const statusLabel =
-            COMPONENT_STATUS[day.status]?.label || day.status;
-          const detailText = `${dateLabel}: ${statusLabel} (${day.uptime}% uptime${day.checks ? `, ${day.checks} check${day.checks > 1 ? 's' : ''}` : ''}${day.avgResponseTime ? `, ${day.avgResponseTime}ms` : ''})`;
           return (
             <div
               key={i}
               className={`uptime-day ${color}`}
-              title={detailText}
+              title={describeDay(day)}
             />
           );
         })}
@@ -125,32 +125,27 @@ function UptimeRow({ site, days, compact, index, siteDailyData }) {
   );
 }
 
-export function UptimeSummaryCards({ sites = [] }) {
+export function UptimeSummaryCards({ sites = [], historical = null }) {
   const stats = useMemo(() => {
-    const all = sites.map((s) => ({
-      ...s,
-      uptime: getUptimePercent(
-        generateUptimeHistory(s.id, s.status, 90),
-      ),
-    }));
-    const avg =
-      all.length > 0
-        ? (all.reduce((sum, s) => sum + s.uptime, 0) / all.length).toFixed(2)
-        : "100.00";
-    const worst = all.length
-      ? [...all].sort((a, b) => a.uptime - b.uptime)[0]
-      : null;
-    return { avg, worst, count: all.length };
-  }, [sites]);
+    const measured = sites
+      .map((s) => ({ name: s.name, uptime: getSiteUptime(s, historical) }))
+      .filter((s) => s.uptime != null)
+      .sort((a, b) => a.uptime - b.uptime);
+    return {
+      avg: getAverageUptime(sites, historical),
+      worst: measured[0] || null,
+      count: sites.length,
+    };
+  }, [sites, historical]);
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
       {[
-        { label: "Average uptime (90d)", value: `${stats.avg}%`, accent: true },
+        { label: "Average uptime (90d)", value: formatUptime(stats.avg), accent: true },
         { label: "Services monitored", value: stats.count },
         {
           label: "Lowest uptime",
-          value: stats.worst ? `${stats.worst.uptime}%` : "—",
+          value: formatUptime(stats.worst?.uptime),
           sub: stats.worst?.name,
         },
       ].map((item) => (

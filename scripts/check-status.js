@@ -10,6 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const axios = require("axios");
 const https = require("https");
+const { checkSSLCertificate } = require("../lib/services/sslChecker");
 
 // Browser-like User-Agents only — bot UAs trigger Vercel/Hashnode protection
 const userAgents = [
@@ -247,7 +248,114 @@ function randomDelay(min, max) {
 }
 
 /**
- * Checks the status of a single site with retry logic for rate limiting and multiple endpoints
+ * Requests one endpoint and times only the request that answered.
+ * HEAD is tried first; GET is used when HEAD fails or is rejected.
+ */
+async function probeEndpoint(site, endpoint) {
+  const request = async (method, timeout) => {
+    const startedAt = Date.now();
+    const response = await statusAxios.request({
+      method,
+      url: site.url + endpoint,
+      timeout,
+      headers: getBrowserHeaders(),
+      maxRedirects: 5,
+    });
+    return { response, responseTime: Date.now() - startedAt };
+  };
+
+  // Bot-protected sites (Hashnode on Vercel) block HEAD — use GET only
+  if (!site.botProtected) {
+    try {
+      const result = await request('head', 8000);
+      const code = result.response.status;
+      if (code < 400 || code === 429) return result;
+    } catch {
+      // Fall through to GET
+    }
+  }
+  return request('get', 10000);
+}
+
+/** Maps an HTTP response to a service status */
+function classifyResponse(statusCode, responseTime) {
+  if (statusCode >= 500) return { status: 'outage', statusText: 'Server Error' };
+  if (statusCode === 429) return { status: 'degraded', statusText: 'Rate Limited' };
+  if (statusCode >= 400) return { status: 'degraded', statusText: 'Client Error' };
+  if (statusCode < 200 || statusCode >= 300) {
+    return { status: 'degraded', statusText: 'Unusual Response' };
+  }
+  if (responseTime > 3000) return { status: 'degraded', statusText: 'Slow Response' };
+  return { status: 'operational', statusText: 'Operational' };
+}
+
+/**
+ * Probes a site's endpoints. The first healthy endpoint wins; otherwise the
+ * main page's result is reported. Only transient failures are retried.
+ */
+async function probeSite(site) {
+  const endpoints = site.healthEndpoints || ['/'];
+  const maxRetries = 3;
+  let result = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    if (attempt > 0) await sleep(Math.pow(2, attempt - 1) * 1000);
+    result = null;
+
+    for (const endpoint of endpoints) {
+      let probe;
+      try {
+        probe = await probeEndpoint(site, endpoint);
+      } catch (err) {
+        console.log(`Endpoint ${endpoint} failed for ${site.name}: ${err.message}`);
+        // The host did not answer, so its other paths won't either
+        result = result || {
+          status: 'outage',
+          statusText: 'Unreachable',
+          statusCode: null,
+          responseTime: null,
+          error: err.message,
+          workingEndpoint: null,
+        };
+        break;
+      }
+
+      const { response, responseTime } = probe;
+      const statusCode = response.status;
+      const healthy = statusCode >= 200 && statusCode < 300;
+
+      // Vercel bot challenge = site is up, automated checks are blocked
+      if (healthy || isVercelBotChallenge(response)) {
+        return {
+          ...(healthy
+            ? classifyResponse(statusCode, responseTime)
+            : { status: 'operational', statusText: 'Operational' }),
+          statusCode,
+          responseTime,
+          error: null,
+          workingEndpoint: endpoint,
+        };
+      }
+
+      result = result || {
+        ...classifyResponse(statusCode, responseTime),
+        statusCode,
+        responseTime,
+        error: `HTTP ${statusCode}`,
+        workingEndpoint: null,
+      };
+    }
+
+    const { statusCode } = result;
+    const transient = statusCode === null || statusCode === 429 || statusCode >= 500;
+    if (!transient) break;
+  }
+
+  return result;
+}
+
+/**
+ * Checks the status of a single site
  * @param {Object} site - Site object with url and id
  * @param {boolean} forceCheck - Skip cache and force a new check
  * @returns {Promise<Object>} - Status information
@@ -258,138 +366,26 @@ async function checkSiteStatus(site, forceCheck = false) {
     const cached = getCachedStatus(site.id);
     if (cached) {
       console.log(`Using cached status for ${site.name}: ${cached.status}`);
-      return {
-        ...cached,
-        lastChecked: new Date().toISOString(),
-        fromCache: true
-      };
+      return { ...cached, fromCache: true };
     }
   }
 
-  const startTime = Date.now();
-  let status = "operational";
-  let statusText = "Operational";
-  let statusCode = null;
-  let responseTime = null;
-  let error = null;
-  let retryCount = 0;
-  const maxRetries = 3;
-  let workingEndpoint = null;
+  const [probe, sslInfo] = await Promise.all([
+    probeSite(site),
+    checkSSLCertificate(site.url, 4000),
+  ]);
+  const { statusCode, responseTime, error, workingEndpoint } = probe;
+  let { status, statusText } = probe;
 
-  // Get health endpoints for this site, fallback to just the main URL
-  const endpoints = site.healthEndpoints || ["/"];
-  
-  while (retryCount <= maxRetries) {
-    for (const endpoint of endpoints) {
-      try {
-        const fullUrl = site.url + endpoint;
-        const headers = getBrowserHeaders();
-
-        let response;
-        if (site.botProtected) {
-          response = await statusAxios.get(fullUrl, {
-            timeout: 8000,
-            headers,
-            maxRedirects: 5,
-          });
-        } else {
-          try {
-            response = await statusAxios.head(fullUrl, {
-              timeout: 8000,
-              headers,
-            });
-          } catch {
-            response = await statusAxios.get(fullUrl, {
-              timeout: 10000,
-              headers,
-              maxRedirects: 5,
-            });
-          }
-        }
-
-        responseTime = Date.now() - startTime;
-        statusCode = response.status;
-
-        if (isVercelBotChallenge(response)) {
-          status = "operational";
-          statusText = "Operational";
-          workingEndpoint = endpoint;
-          break;
-        }
-
-        if (statusCode === 429 && retryCount < maxRetries) {
-          const waitTime = Math.pow(2, retryCount) * 1000; // Exponential backoff: 1s, 2s, 4s
-          console.log(`${site.name} rate limited on ${endpoint}. Retrying in ${waitTime}ms... (attempt ${retryCount + 1}/${maxRetries})`);
-          await sleep(waitTime);
-          retryCount++;
-          continue; // Continue to next retry
-        }
-
-        // Determine status based on response
-        if (statusCode >= 500) {
-          status = "outage";
-          statusText = "Server Error";
-        } else if (statusCode === 429) {
-          status = "degraded";
-          statusText = "Rate Limited";
-        } else if (statusCode >= 400) {
-          status = "degraded";
-          statusText = "Client Error";
-        } else if (responseTime > 3000) {
-          status = "degraded";
-          statusText = "Slow Response";
-        } else if (statusCode >= 200 && statusCode < 300) {
-          status = "operational";
-          statusText = "Operational";
-        } else {
-          status = "degraded";
-          statusText = "Unusual Response";
-        }
-
-        // If this endpoint worked, mark it and break the endpoint loop
-        if (statusCode >= 200 && statusCode < 300) {
-          workingEndpoint = endpoint;
-          break;
-        }
-
-      } catch (err) {
-        // Continue to next endpoint if this one fails
-        console.log(`Endpoint ${endpoint} failed for ${site.name}: ${err.message}`);
-        continue;
-      }
-    }
-
-    // If we found a working endpoint or reached max retries, break the retry loop
-    if (workingEndpoint || retryCount > maxRetries) {
-      break;
-    }
-    
-    retryCount++;
-  }
-
-  // If all endpoints failed, mark as outage
-  if (!workingEndpoint && status === "operational") {
+  if (sslInfo?.isExpired) {
     status = "outage";
-    statusText = "All Endpoints Failed";
+    statusText = "SSL Certificate Expired";
+  } else if (sslInfo?.isExpiringSoon && status === "operational") {
+    status = "degraded";
+    statusText = `SSL Expiring (${sslInfo.daysRemaining}d)`;
   }
 
-  // Check SSL certificate
-  let sslInfo = null;
-  try {
-    const { checkSSLCertificate } = require("../lib/services/sslChecker");
-    sslInfo = await checkSSLCertificate(site.url, 4000);
-    if (sslInfo && sslInfo.hasSSL) {
-      if (sslInfo.isExpired) {
-        status = "outage";
-        statusText = "SSL Certificate Expired";
-      } else if (sslInfo.isExpiringSoon && status === "operational") {
-        status = "degraded";
-        statusText = `SSL Expiring (${sslInfo.daysRemaining}d)`;
-      }
-    }
-  } catch (sslErr) {}
-
-  console.log(`Checked ${site.name}: ${status} (${responseTime}ms)${retryCount > 0 ? ` after ${retryCount} retries` : ''}${workingEndpoint ? ` via ${workingEndpoint}` : ''}${sslInfo?.daysRemaining != null ? ` [SSL: ${sslInfo.daysRemaining}d]` : ''}`);
+  console.log(`Checked ${site.name}: ${status} (${responseTime}ms)${workingEndpoint ? ` via ${workingEndpoint}` : ''}${sslInfo?.daysRemaining != null ? ` [SSL: ${sslInfo.daysRemaining}d]` : ''}`);
 
   // Create result object
   const result = {
@@ -559,15 +555,19 @@ function updateHistoricalData(existingData, currentSiteStatuses) {
     const dailyData = historical.daily[site.id][todayKey];
     dailyData.checks++;
     dailyData[site.status]++;
-    dailyData.totalResponseTime += site.responseTime;
+    // Unreachable sites have no response time, so average only measured checks
+    // (records written before `timedChecks` existed measured every check)
+    const timedChecks = dailyData.timedChecks ?? dailyData.checks - 1;
+    dailyData.timedChecks = timedChecks + (site.responseTime != null ? 1 : 0);
+    dailyData.totalResponseTime += site.responseTime ?? 0;
 
     // Calculate uptime percentage
     dailyData.uptime = Math.round(
       (dailyData.operational / dailyData.checks) * 100,
     );
-    dailyData.avgResponseTime = Math.round(
-      dailyData.totalResponseTime / dailyData.checks,
-    );
+    dailyData.avgResponseTime = dailyData.timedChecks
+      ? Math.round(dailyData.totalResponseTime / dailyData.timedChecks)
+      : null;
   });
 
   // Clean up old data (keep 90 days of daily data and 48 hours of hourly data)

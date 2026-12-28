@@ -8,7 +8,9 @@ import BadgeStudioModal from "../components/BadgeStudioModal";
 import SLAExportModal from "../components/SLAExportModal";
 import MaintenanceBanner from "../components/MaintenanceBanner";
 import { INCIDENTS } from "../lib/incidents";
-import { MAINTENANCE_WINDOWS, downloadICS } from "../lib/maintenance";
+import { getInitialStatusProps } from "../lib/initialStatus";
+import { getOverallStatus } from "../lib/statusTheme";
+import { MAINTENANCE_WINDOWS, downloadICS, getMaintenanceStatus } from "../lib/maintenance";
 import {
   Calendar,
   Wrench,
@@ -19,8 +21,10 @@ import {
   Filter,
 } from "lucide-react";
 
-export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
+export default function IncidentsPage({ isDarkMode = false, onThemeToggle, initialData = null }) {
   const [activeTab, setActiveTab] = useState("incidents"); // 'incidents' | 'maintenance'
+  const sites = initialData?.sites || [];
+  const historical = initialData?.historical || null;
   const [search, setSearch] = useState("");
   const [incidentsList, setIncidentsList] = useState(INCIDENTS);
   const [maintenanceList, setMaintenanceList] = useState(MAINTENANCE_WINDOWS);
@@ -54,12 +58,17 @@ export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
   }, [search, incidentsList]);
 
   const active = filteredIncidents.filter((i) => i.status !== "resolved");
+  const activeCount = incidentsList.filter((i) => i.status !== "resolved").length;
   const resolved = filteredIncidents.filter((i) => i.status === "resolved");
 
   const filteredMaintenance = useMemo(() => {
     const q = search.toLowerCase().trim();
-    if (!q) return maintenanceList;
-    return maintenanceList.filter(
+    const windows = maintenanceList.map((m) => ({
+      ...m,
+      status: getMaintenanceStatus(m),
+    }));
+    if (!q) return windows;
+    return windows.filter(
       (m) =>
         m.title.toLowerCase().includes(q) ||
         m.id.toLowerCase().includes(q) ||
@@ -72,6 +81,7 @@ export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
+        sites={sites}
         onThemeToggle={onThemeToggle}
         isDarkMode={isDarkMode}
         onOpenBadgeStudio={() => setBadgeStudioOpen(true)}
@@ -81,11 +91,14 @@ export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
       <BadgeStudioModal
         isOpen={badgeStudioOpen}
         onClose={() => setBadgeStudioOpen(false)}
+        sites={sites}
       />
 
       <SLAExportModal
         isOpen={slaExportOpen}
         onClose={() => setSLAExportOpen(false)}
+        sites={sites}
+        historical={historical}
       />
 
       <StatusLayout
@@ -94,16 +107,19 @@ export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
         title="Incidents & Maintenance — ProDevOpsGuy Status"
         description="Incident history, maintenance windows, and postmortems for ProDevOpsGuy Tech services."
         showHero
-        heroStatus={active.length ? "degraded" : "operational"}
+        overallStatus={getOverallStatus(sites)}
+        sites={sites}
+        historical={historical}
+        heroStatus={activeCount ? "degraded" : "operational"}
         heroTitle={
-          active.length
-            ? `${active.length} active incident${active.length > 1 ? "s" : ""}`
-            : "All Systems Operational"
+          activeCount
+            ? `${activeCount} active incident${activeCount > 1 ? "s" : ""}`
+            : "No Active Incidents"
         }
         heroDescription={
-          active.length
+          activeCount
             ? "We are actively mitigating ongoing service degradation."
-            : "No active outages. Review past postmortems and scheduled maintenance."
+            : "Review past postmortems and scheduled maintenance."
         }
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         onOpenBadgeStudio={() => setBadgeStudioOpen(true)}
@@ -119,7 +135,7 @@ export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
           />
 
           {/* Tab Switcher: Incidents vs Maintenance */}
-          <div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] pb-3">
             <button
               type="button"
               onClick={() => setActiveTab("incidents")}
@@ -143,7 +159,7 @@ export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
               }`}
             >
               <Wrench className="h-4 w-4" />
-              <span>Scheduled Maintenance ({maintenanceList.length})</span>
+              <span>Maintenance ({maintenanceList.length})</span>
             </button>
           </div>
 
@@ -174,13 +190,20 @@ export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
             </>
           ) : (
             <div className="space-y-6">
-              <MaintenanceBanner maintenanceList={maintenanceList} />
+              <MaintenanceBanner maintenanceList={filteredMaintenance} />
 
               <PageSection
                 title="All Maintenance Windows"
                 description="Planned infrastructure upgrades, database migrations, and edge key rotations."
               >
                 <div className="space-y-4">
+                  {filteredMaintenance.length === 0 && (
+                    <div className="status-card-static p-8 text-center text-sm text-[var(--text-muted)]">
+                      {search
+                        ? "No maintenance windows match your search."
+                        : "No maintenance windows recorded."}
+                    </div>
+                  )}
                   {filteredMaintenance.map((m) => (
                     <div
                       key={m.id}
@@ -191,10 +214,10 @@ export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
                           <span
                             className={`text-[10px] font-mono uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full ${
                               m.status === "in_progress"
-                                ? "bg-blue-500 text-slate-950"
+                                ? "bg-blue-600 text-white"
                                 : m.status === "scheduled"
-                                ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30"
-                                : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                ? "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
+                                : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
                             }`}
                           >
                             {m.status.replace("_", " ")}
@@ -230,7 +253,7 @@ export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
                         </div>
                         <div className="flex items-center gap-1.5">
                           <span>Impact:</span>
-                          <span className="font-semibold text-slate-300 capitalize">
+                          <span className="font-semibold text-[var(--text)] capitalize">
                             {m.impact}
                           </span>
                         </div>
@@ -245,4 +268,8 @@ export default function IncidentsPage({ isDarkMode = false, onThemeToggle }) {
       </StatusLayout>
     </>
   );
+}
+
+export async function getStaticProps() {
+  return getInitialStatusProps();
 }

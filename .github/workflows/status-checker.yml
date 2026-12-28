@@ -57,7 +57,7 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [18]
+        node-version: [22]
       fail-fast: false
 
     steps:
@@ -165,13 +165,13 @@ jobs:
           # Create backups directory if it doesn't exist
           mkdir -p $BACKUP_DIR
           
-          if [ -f "public/status-data.json" ]; then
-            cp public/status-data.json "$BACKUP_FILE"
+          # The checks above already rewrote the file, so back up the committed version
+          if git show HEAD:public/status-data.json > "$BACKUP_FILE"; then
             echo "Backup created: $BACKUP_FILE"
             echo "Backup file size: $(du -h "$BACKUP_FILE" | cut -f1)"
             
-            # Add backup to git tracking
-            git add "$BACKUP_FILE"
+            # Add backup to git tracking (backups/ is gitignored, so force it)
+            git add -f "$BACKUP_FILE"
             echo "Backup file added to git tracking"
           else
             echo "No existing status data file to backup"
@@ -193,7 +193,9 @@ jobs:
             exit 1
           fi
           
-          # Check if file has meaningful changes (not just timestamps)
+          # Stage the data file first: the diff below only looks at staged changes
+          git add public/status-data.json
+
           if git diff --staged --quiet public/status-data.json; then
             echo "has_changes=false" >> $GITHUB_OUTPUT
             echo "No changes detected in status data"

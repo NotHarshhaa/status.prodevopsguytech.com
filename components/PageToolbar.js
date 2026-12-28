@@ -46,6 +46,7 @@ export default function PageToolbar({
               value={search || ""}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
               className="status-input py-1.5 px-3 text-xs max-w-xs"
             />
           </div>

@@ -6,12 +6,40 @@ import {
   calculateSystemHealth,
   getSiteHistory,
 } from "../../lib/services/statusChecker";
+import { getRecentLatency } from "../../lib/utils/telemetry";
 import sitesConfig from "../../lib/sitesConfig";
 
 // Cache the status results to prevent excessive requests
 let cachedResults = null;
 let lastChecked = null;
 const CACHE_DURATION = 30000; // 30 seconds
+const MIN_FORCED_INTERVAL = 10000; // Visitors can't trigger probes more often than this
+let pendingCheck = null; // Concurrent requests share one round of probes
+
+function refreshAllSites() {
+  if (!pendingCheck) {
+    pendingCheck = checkAllSites(sitesConfig, true)
+      .then((results) => {
+        if (!results.length) throw new Error("No status results");
+        cachedResults = results.map((site) => ({
+          ...site,
+          icon: sitesConfig.find((s) => s.id === site.id)?.iconName || "Monitor",
+        }));
+        lastChecked = new Date();
+      })
+      .finally(() => {
+        pendingCheck = null;
+      });
+  }
+  return pendingCheck;
+}
+
+/** Prefix live samples with recorded history when the process has few of its own */
+function withLatencyHistory(site, historical) {
+  const samples = site.latencyHistory || [];
+  const recorded = getRecentLatency(historical, site.id);
+  return { ...site, latencyHistory: [...recorded, ...samples].slice(-12) };
+}
 
 function getStaticHistoricalData() {
   try {
@@ -27,14 +55,14 @@ function getStaticHistoricalData() {
 export default async function handler(req, res) {
   // Check if we need to refresh the cache
   const now = new Date();
-  const shouldRefreshCache =
-    !cachedResults || !lastChecked || now - lastChecked > CACHE_DURATION;
+  const age = lastChecked ? now - lastChecked : Infinity;
+  const shouldRefreshCache = !cachedResults || age > CACHE_DURATION;
 
   // Return the requested data
   const { siteId, refresh } = req.query;
 
   // Force refresh if requested
-  const forceRefresh = refresh === "true";
+  const forceRefresh = refresh === "true" && age > MIN_FORCED_INTERVAL;
   const staticHistorical = getStaticHistoricalData();
 
   try {
@@ -65,23 +93,16 @@ export default async function handler(req, res) {
         };
       }
 
-      const history = getSiteHistory(siteConfig.id, staticHistorical, siteData);
-      return res.status(200).json({ site: siteData, history });
+      const history = getSiteHistory(siteConfig.id, staticHistorical);
+      return res.status(200).json({
+        site: withLatencyHistory(siteData, staticHistorical),
+        history,
+      });
     }
 
     // For all sites
     if (forceRefresh || shouldRefreshCache) {
-      // Check all sites in parallel
-      const statusResults = await checkAllSites(sitesConfig);
-
-      // Ensure each site has the correct ID
-      cachedResults = statusResults.map((site) => ({
-        ...site,
-        id: site.id || sitesConfig.find((s) => s.url === site.url)?.id,
-        icon: sitesConfig.find((s) => s.id === site.id)?.iconName || "Monitor",
-      }));
-
-      lastChecked = new Date();
+      await refreshAllSites();
     }
 
     // Calculate overall system health metrics
@@ -89,10 +110,10 @@ export default async function handler(req, res) {
 
     // Return all sites with health metrics and historical data
     return res.status(200).json({
-      timestamp: new Date(),
+      timestamp: lastChecked,
       overall: healthMetrics.status,
       metrics: healthMetrics,
-      sites: cachedResults,
+      sites: cachedResults.map((s) => withLatencyHistory(s, staticHistorical)),
       historical: staticHistorical,
       lastChecked,
     });

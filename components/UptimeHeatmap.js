@@ -1,7 +1,13 @@
 import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import { CalendarDays, TrendingUp } from "lucide-react";
-import { generateUptimeHistory } from "../lib/statusTheme";
+import {
+  generateUptimeHistory,
+  getUptimePercent,
+  getAverageUptime,
+  formatUptime,
+  describeDay,
+} from "../lib/statusTheme";
 
 const DAYS_TO_SHOW = 90;
 
@@ -14,28 +20,12 @@ const STATUS_COLORS = {
   default: { light: "#e5e7eb", dark: "#374151" },
 };
 
-const getStatusTooltip = (day) => {
-  const formattedDate = new Date(day.date).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-  const labels = {
-    operational: "Operational",
-    degraded: "Degraded",
-    outage: "Outage",
-    maintenance: "Maintenance",
-  };
-  const statusStr = labels[day.status] || "No Data";
-  return `${formattedDate}: ${statusStr}${day.uptime != null ? ` (${day.uptime}% uptime)` : ""}${day.avgResponseTime ? ` [${day.avgResponseTime}ms avg]` : ""}`;
-};
-
 // Pure CSS square — NO framer-motion, NO JS hover listener
 const HeatSquare = ({ day, isDark }) => {
   const colors = STATUS_COLORS[day.status] || STATUS_COLORS.default;
   return (
     <div
-      title={getStatusTooltip(day)}
+      title={describeDay(day)}
       style={{
         backgroundColor: isDark ? colors.dark : colors.light,
         flex: "1 1 0",
@@ -49,7 +39,7 @@ const HeatSquare = ({ day, isDark }) => {
   );
 };
 
-const UptimeHeatmap = ({ sites = [], historical = null, isDark = false }) => {
+const UptimeHeatmap = ({ sites = [], historical = null, isDarkMode = false }) => {
   const siteHistories = useMemo(
     () =>
       sites.map((site) => ({
@@ -64,11 +54,7 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDark = false }) => {
     [sites, historical],
   );
 
-  const overallUptime = useMemo(() => {
-    if (!sites.length) return 100;
-    const totalOp = sites.filter((s) => s.status === "operational").length;
-    return Math.round((totalOp / sites.length) * 100);
-  }, [sites]);
+  const overallUptime = getAverageUptime(sites, historical, DAYS_TO_SHOW);
 
   if (!sites.length) return null;
 
@@ -99,7 +85,7 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDark = false }) => {
         <div className="flex items-center gap-2 bg-green-50 dark:bg-green-900/20 px-3 py-1.5 rounded-full border border-green-200/50 dark:border-green-700/30">
           <TrendingUp className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
           <span className="text-sm font-semibold text-green-700 dark:text-green-400">
-            {overallUptime}% Uptime
+            {overallUptime == null ? "No data" : `${formatUptime(overallUptime)} Uptime`}
           </span>
         </div>
       </div>
@@ -124,12 +110,7 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDark = false }) => {
       <div className="overflow-x-auto pb-2" style={{ overflowY: "visible" }}>
         <div style={{ minWidth: Math.max(DAYS_TO_SHOW * 10, 400) }}>
           <div className="space-y-[5px]">
-            {siteHistories.slice(0, 16).map((site) => {
-              const uptimePct = Math.round(
-                (site.history.filter((d) => d.status === "operational").length /
-                  site.history.length) *
-                  100
-              );
+            {siteHistories.map((site) => {
               return (
                 <div key={site.id} className="flex items-center gap-2">
                   {/* Site label */}
@@ -145,7 +126,7 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDark = false }) => {
                       <HeatSquare
                         key={di}
                         day={day}
-                        isDark={isDark}
+                        isDark={isDarkMode}
                       />
                     ))}
                   </div>
@@ -153,7 +134,7 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDark = false }) => {
                   {/* Uptime % */}
                   <div className="w-12 flex-shrink-0 text-right">
                     <span className="text-[10px] sm:text-xs font-semibold text-gray-700 dark:text-gray-300">
-                      {uptimePct}%
+                      {formatUptime(getUptimePercent(site.history))}
                     </span>
                   </div>
                 </div>
@@ -164,7 +145,7 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDark = false }) => {
           {/* Date axis */}
           <div className="flex items-center gap-2 mt-2">
             <div className="w-28 sm:w-36 flex-shrink-0" />
-            <div className="flex-1 flex justify-between text-[9px] text-gray-400 dark:text-gray-600">
+            <div className="flex-1 flex justify-between text-[9px] text-[var(--text-muted)]">
               <span>90 days ago</span>
               <span>60 days ago</span>
               <span>30 days ago</span>

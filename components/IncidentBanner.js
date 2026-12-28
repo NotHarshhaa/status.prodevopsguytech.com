@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, XCircle, X, ChevronRight } from "lucide-react";
 
 const IncidentBanner = ({ sites = [] }) => {
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissedKey, setDismissedKey] = useState(null);
 
   // Find sites with issues
   const outages = sites.filter((s) => s.status === "outage");
@@ -11,7 +11,10 @@ const IncidentBanner = ({ sites = [] }) => {
 
   const hasIssues = outages.length > 0 || degraded.length > 0;
 
-  if (!hasIssues || dismissed) return null;
+  // Dismissing hides this set of issues only; new ones show again
+  const issueKey = [...outages, ...degraded].map((s) => `${s.id}:${s.status}`).join();
+
+  if (!hasIssues || dismissedKey === issueKey) return null;
 
   const isOutage = outages.length > 0;
   const affectedSites = isOutage ? outages : degraded;
@@ -44,7 +47,7 @@ const IncidentBanner = ({ sites = [] }) => {
   return (
     <AnimatePresence>
       <motion.div
-        className={`rounded-2xl border ${bannerConfig.bg} ${bannerConfig.border} p-4 sm:p-4.5 shadow-sm transition-all`}
+        className={`rounded-2xl border ${bannerConfig.bg} ${bannerConfig.border} p-4 shadow-sm overflow-hidden`}
         initial={{ height: 0, opacity: 0 }}
         animate={{ height: "auto", opacity: 1 }}
         exit={{ height: 0, opacity: 0 }}
@@ -92,7 +95,7 @@ const IncidentBanner = ({ sites = [] }) => {
             </a>
             <button
               type="button"
-              onClick={() => setDismissed(true)}
+              onClick={() => setDismissedKey(issueKey)}
               className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
               aria-label="Dismiss banner"
             >

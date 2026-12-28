@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -115,6 +113,7 @@
 @layer components {
   .status-page {
     @apply min-h-screen flex flex-col relative;
+    overflow-x: clip; /* decorative glows must not widen the page */
     background-color: var(--page-bg);
     background-image: var(--page-bg-mesh);
     background-repeat: no-repeat;
@@ -493,23 +492,23 @@
   }
 
   .terminal-metrics {
-    @apply grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4;
+    @apply grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4;
   }
 
   .terminal-metric {
     @apply rounded-xl px-4 py-3 text-center;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: var(--surface);
+    border: 1px solid var(--border);
   }
 
   .terminal-metric-value {
     @apply text-xl font-bold tabular-nums;
-    color: #00d4aa;
+    color: var(--accent);
   }
 
   .terminal-metric-label {
     @apply text-[10px] uppercase tracking-wider mt-1;
-    color: #64748b;
+    color: var(--text-muted);
   }
 
   /* Dedicated smooth scrollbar for overflow tables */

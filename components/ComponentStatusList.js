@@ -23,7 +23,10 @@ import {
   OVERALL_STATUS,
   generateUptimeHistory,
   getUptimePercent,
+  formatUptime,
+  describeDay,
 } from "../lib/statusTheme";
+import { estimateTiming } from "../lib/utils/telemetry";
 
 const DAY_COLORS = {
   operational: "bg-emerald-500 hover:bg-emerald-400",
@@ -44,12 +47,10 @@ export default function ComponentStatusList({
       return rank(a) - rank(b);
     });
 
-    const hasIssue = sortedSites.some((s) => s.status !== "operational");
     return {
       ...group,
       sites: sortedSites,
-      hasIssue,
-      groupStatus: hasIssue ? "degraded" : "operational",
+      groupStatus: getOverallStatus(sortedSites),
     };
   });
 
@@ -76,7 +77,7 @@ export default function ComponentStatusList({
                   {group.name}
                 </h2>
                 <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                  ({group.sites.length} services)
+                  ({group.sites.length} service{group.sites.length === 1 ? "" : "s"})
                 </span>
               </div>
               <p className="text-xs text-[var(--text-muted)] mt-0.5 hidden sm:block">
@@ -87,21 +88,16 @@ export default function ComponentStatusList({
             {/* Group Status Rollup Badge */}
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium border ${
-                group.groupStatus === "operational"
-                  ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-                  : "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                OVERALL_STATUS[group.groupStatus].badge
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  group.groupStatus === "operational"
-                    ? "bg-emerald-500"
-                    : "bg-amber-500 animate-pulse"
+                  COMPONENT_STATUS[group.groupStatus].dot
+                } ${group.groupStatus === "operational" ? "" : "animate-pulse"
                 }`}
               />
-              {group.groupStatus === "operational"
-                ? "Operational"
-                : "Degraded Performance"}
+              {COMPONENT_STATUS[group.groupStatus].label}
             </span>
           </div>
 
@@ -140,34 +136,17 @@ function GitHubStyleComponentRow({ site, index, historical }) {
       historical?.daily?.[site.id]
     );
 
-    return raw.map((day) => {
-      const dateLabel = new Date(day.date).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      });
-      const statusLabel =
-        COMPONENT_STATUS[day.status]?.label || day.status;
-      const tooltip = `${dateLabel}: ${statusLabel} (${day.uptime}% uptime${
-        day.avgResponseTime ? `, ${day.avgResponseTime}ms` : ""
-      })`;
-
-      return {
-        ...day,
-        tooltip,
-        colorClass: DAY_COLORS[day.status] || DAY_COLORS.default,
-      };
-    });
+    return raw.map((day) => ({
+      ...day,
+      tooltip: describeDay(day),
+      colorClass: DAY_COLORS[day.status] || DAY_COLORS.default,
+    }));
   }, [site.id, site.status, historical]);
 
   const uptime = getUptimePercent(history);
 
-  const timing = site.timing || {
-    dns: 12,
-    tcp: 24,
-    tls: 36,
-    ttfb: Math.max(20, (site.responseTime || 150) - 72),
-    total: site.responseTime || 150,
-  };
+  const timing = site.timing || estimateTiming(site.responseTime);
+  const phase = (ms) => (ms != null ? `${ms}ms` : "—");
 
   const ssl = site.ssl || null;
 
@@ -175,7 +154,9 @@ function GitHubStyleComponentRow({ site, index, historical }) {
     <div
       id={`site-${site.id}`}
       className={`px-5 py-4 transition-colors ${
-        hasIssue
+        site.status === "outage"
+          ? "bg-red-50/40 dark:bg-red-950/20"
+          : hasIssue
           ? "bg-amber-50/40 dark:bg-amber-950/20"
           : "hover:bg-slate-50/40 dark:hover:bg-slate-900/30"
       }`}
@@ -212,7 +193,9 @@ function GitHubStyleComponentRow({ site, index, historical }) {
           {/* Status Badge */}
           <span
             className={`status-badge border text-[11px] font-mono ${cfg.text} ${
-              hasIssue
+              site.status === "outage"
+                ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800"
+                : hasIssue
                 ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800"
                 : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800"
             }`}
@@ -239,6 +222,7 @@ function GitHubStyleComponentRow({ site, index, historical }) {
               isExpanded ? "rotate-180 bg-slate-200/50 dark:bg-slate-800" : ""
             }`}
             title="Toggle diagnostics"
+            aria-expanded={isExpanded}
             aria-label="Toggle diagnostics"
           >
             <ChevronDown className="h-4 w-4" />
@@ -266,14 +250,16 @@ function GitHubStyleComponentRow({ site, index, historical }) {
             <span>•</span>
             <span
               className={`font-bold ${
-                uptime >= 99.9
-                  ? "text-emerald-500"
+                uptime == null
+                  ? ""
+                  : uptime >= 99.9
+                  ? "text-emerald-600 dark:text-emerald-400"
                   : uptime >= 99
-                  ? "text-amber-500"
-                  : "text-red-500"
+                  ? "text-amber-600 dark:text-amber-400"
+                  : "text-red-600 dark:text-red-400"
               }`}
             >
-              {uptime}% uptime
+              {uptime == null ? "No data" : `${formatUptime(uptime)} uptime`}
             </span>
           </span>
         </div>
@@ -295,7 +281,7 @@ function GitHubStyleComponentRow({ site, index, historical }) {
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-[var(--text-muted)] flex items-center gap-1.5">
                     <Zap className="h-3 w-3 text-amber-500 dark:text-amber-400" />
-                    Network Waterfall
+                    Network Waterfall (est.)
                   </span>
                   <span className="text-xs font-mono font-bold text-teal-600 dark:text-[var(--accent)]">
                     {site.responseTime != null ? `${site.responseTime}ms` : "N/A"}
@@ -304,19 +290,19 @@ function GitHubStyleComponentRow({ site, index, historical }) {
                 <div className="space-y-1 font-mono text-[11px]">
                   <div className="flex justify-between text-slate-500 dark:text-[var(--text-muted)]">
                     <span>DNS Lookup:</span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{timing.dns}ms</span>
+                    <span className="text-slate-800 dark:text-slate-200 font-medium">{phase(timing?.dns)}</span>
                   </div>
                   <div className="flex justify-between text-slate-500 dark:text-[var(--text-muted)]">
                     <span>TCP Connect:</span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{timing.tcp}ms</span>
+                    <span className="text-slate-800 dark:text-slate-200 font-medium">{phase(timing?.tcp)}</span>
                   </div>
                   <div className="flex justify-between text-slate-500 dark:text-[var(--text-muted)]">
                     <span>TLS Handshake:</span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{timing.tls}ms</span>
+                    <span className="text-slate-800 dark:text-slate-200 font-medium">{phase(timing?.tls)}</span>
                   </div>
                   <div className="flex justify-between text-slate-500 dark:text-[var(--text-muted)]">
                     <span>TTFB (Server Process):</span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{timing.ttfb}ms</span>
+                    <span className="text-slate-800 dark:text-slate-200 font-medium">{phase(timing?.ttfb)}</span>
                   </div>
                 </div>
               </div>
@@ -330,28 +316,30 @@ function GitHubStyleComponentRow({ site, index, historical }) {
                   </span>
                   <span
                     className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                      ssl?.isExpiringSoon
+                      !ssl?.valid || ssl.isExpiringSoon
                         ? "bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-500/30"
                         : "bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
                     }`}
                   >
-                    {ssl?.daysRemaining != null
+                    {ssl?.isExpired
+                      ? "Expired"
+                      : ssl?.daysRemaining != null
                       ? `${ssl.daysRemaining} days left`
-                      : "Verified"}
+                      : "Unknown"}
                   </span>
                 </div>
                 <div className="space-y-1 font-mono text-[11px] text-slate-500 dark:text-[var(--text-muted)]">
                   <div className="truncate">
                     <span>Issuer: </span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{ssl?.issuer || "Let's Encrypt"}</span>
+                    <span className="text-slate-800 dark:text-slate-200 font-medium">{ssl?.issuer || "Unknown"}</span>
                   </div>
                   <div className="truncate">
                     <span>Domain: </span>
                     <span className="text-slate-800 dark:text-slate-200 font-medium">{ssl?.subject || site.url.replace(/^https?:\/\//, "")}</span>
                   </div>
                   <div>
-                    <span>Protocol: </span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">TLS 1.3 / HTTP/2</span>
+                    <span>Expires: </span>
+                    <span className="text-slate-800 dark:text-slate-200 font-medium">{ssl?.validTo ? ssl.validTo.slice(0, 10) : "Unknown"}</span>
                   </div>
                 </div>
               </div>
@@ -364,8 +352,8 @@ function GitHubStyleComponentRow({ site, index, historical }) {
                       <Server className="h-3 w-3 text-blue-500 dark:text-blue-400" />
                       Probe Specs
                     </span>
-                    <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                      HTTP {site.statusCode || 200}
+                    <span className={`text-xs font-mono font-bold ${hasIssue ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                      {site.statusCode ? `HTTP ${site.statusCode}` : "No response"}
                     </span>
                   </div>
                   <p className="font-mono text-[11px] text-slate-500 dark:text-[var(--text-muted)] truncate">

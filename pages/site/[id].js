@@ -16,16 +16,19 @@ import SLAExportModal from "../../components/SLAExportModal";
 import LatencySparkline from "../../components/LatencySparkline";
 import {
   COMPONENT_STATUS,
-  generateUptimeHistory,
-  getUptimePercent,
+  getSiteUptime,
+  formatUptime,
   formatRelativeTime,
 } from "../../lib/statusTheme";
 import { PageLoader } from "../../components/PageToolbar";
+import { getInitialStatusProps } from "../../lib/initialStatus";
+import sitesConfig from "../../lib/sitesConfig";
 
-export default function SiteDetail({ isDarkMode = false, onThemeToggle }) {
+export default function SiteDetail({ isDarkMode = false, onThemeToggle, initialData = null }) {
   const router = useRouter();
   const { id } = router.query;
   const [site, setSite] = useState(null);
+  const allSites = initialData?.sites || [];
   const [siteHistory, setSiteHistory] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -37,45 +40,49 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle }) {
   useEffect(() => {
     if (!id) return;
 
+    let cancelled = false;
+
+    // The loader only shows until the first result; polling updates in place
     const fetchSite = async () => {
       try {
-        setLoading(true);
-        setError(null);
         const res = await axios.get(
           `/api/status?siteId=${encodeURIComponent(id)}`,
         );
-        if (res.data?.site) {
-          setSite(res.data.site);
-          setSiteHistory(res.data.history || null);
-        } else {
-          setError("Service not found.");
-        }
+        if (cancelled) return;
+        setSite(res.data.site);
+        setSiteHistory(res.data.history || null);
+        setError(null);
       } catch (err) {
+        if (cancelled) return;
         console.error(err);
         setError("Failed to load service status.");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchSite();
     const interval = setInterval(fetchSite, 30000);
-    return () => clearInterval(interval);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, [id]);
 
-  const uptime90 = useMemo(() => {
-    if (!site) return 100;
-    return getUptimePercent(
-      generateUptimeHistory(site.id, site.status, 90),
-    );
-  }, [site]);
+  // Prefer the history that came with the live check
+  const historical = useMemo(
+    () =>
+      siteHistory?.daily && site
+        ? { daily: { [site.id]: siteHistory.daily } }
+        : initialData?.historical || null,
+    [siteHistory, site, initialData],
+  );
+  const uptime90 = formatUptime(site ? getSiteUptime(site, historical) : null);
 
   const terminalLines = useMemo(
     () => buildSiteTerminalLines(site, uptime90),
     [site, uptime90],
   );
-
-  if (!id) return null;
 
   const statusCfg = site
     ? COMPONENT_STATUS[site.status] || COMPONENT_STATUS.unknown
@@ -86,7 +93,7 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle }) {
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
-        sites={site ? [site] : []}
+        sites={allSites}
         onThemeToggle={onThemeToggle}
         isDarkMode={isDarkMode}
         onOpenBadgeStudio={() => setBadgeStudioOpen(true)}
@@ -96,13 +103,14 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle }) {
       <BadgeStudioModal
         isOpen={badgeStudioOpen}
         onClose={() => setBadgeStudioOpen(false)}
-        sites={site ? [site] : []}
+        sites={allSites}
       />
 
       <SLAExportModal
         isOpen={slaExportOpen}
         onClose={() => setSLAExportOpen(false)}
-        sites={site ? [site] : []}
+        historical={initialData?.historical}
+        sites={allSites}
       />
 
       <StatusLayout
@@ -134,7 +142,7 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle }) {
 
         {loading ? (
           <PageLoader message="Loading service details..." />
-        ) : error ? (
+        ) : error && !site ? (
           <div className="terminal-panel">
             <div className="terminal-body">
               <span className="terminal-error">Error: {error}</span>
@@ -150,7 +158,7 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle }) {
             {/* Terminal header + status ring */}
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-6 items-start">
               <TerminalPanel
-                key={site.id + site.status + site.responseTime}
+                key={site.id}
                 title={`${site.id}-diagnostics.sh`}
                 lines={terminalLines}
               />
@@ -172,15 +180,15 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle }) {
             <div className="terminal-metrics">
               {[
                 { icon: Gauge, label: "Response", value: site.responseTime != null ? `${site.responseTime}ms` : "—" },
-                { icon: Activity, label: "Uptime 90d", value: `${uptime90}%` },
+                { icon: Activity, label: "Uptime 90d", value: uptime90 },
                 { icon: Clock, label: "Last check", value: site.lastChecked ? formatRelativeTime(site.lastChecked) : "—" },
                 { icon: ExternalLink, label: "HTTP", value: site.statusCode ? `${site.statusCode}` : "—" },
                 ...(site.ssl?.hasSSL
-                  ? [{ icon: ShieldCheck, label: "SSL Expiry", value: site.ssl.valid ? `${site.ssl.daysRemaining}d` : "Expired" }]
+                  ? [{ icon: ShieldCheck, label: "SSL Expiry", value: site.ssl.valid ? `${site.ssl.daysRemaining}d` : site.ssl.isExpired ? "Expired" : "Unknown" }]
                   : []),
               ].map(({ icon: Icon, label, value }) => (
                 <div key={label} className="terminal-metric">
-                  <Icon className="h-4 w-4 mx-auto mb-1 text-[#00d4aa] opacity-60" />
+                  <Icon className="h-4 w-4 mx-auto mb-1 text-[var(--accent)] opacity-60" />
                   <p className="terminal-metric-value">{value}</p>
                   <p className="terminal-metric-label">{label}</p>
                 </div>
@@ -234,7 +242,7 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle }) {
               </button>
             </div>
 
-            <UptimeSection sites={[site]} days={90} />
+            <UptimeSection sites={[site]} historical={historical} days={90} />
 
             <section className="space-y-4">
               <h2 className="text-lg font-bold font-mono">
@@ -243,10 +251,11 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle }) {
               </h2>
               <div className="status-card-static p-4 sm:p-5">
                 <h3 className="text-sm font-semibold mb-4 font-mono text-[var(--text-muted)]">
-                  response_time --range=24h
+                  response_time --recorded
                 </h3>
                 <RealTimeStatusChart
-                  siteId={String(id)}
+                  site={site}
+                  history={siteHistory}
                   siteName={site.name}
                   timeRange="24h"
                   embedded
@@ -270,4 +279,15 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle }) {
     </StatusLayout>
     </>
   );
+}
+
+export async function getStaticPaths() {
+  return {
+    paths: sitesConfig.map(({ id }) => ({ params: { id } })),
+    fallback: false,
+  };
+}
+
+export async function getStaticProps() {
+  return getInitialStatusProps();
 }

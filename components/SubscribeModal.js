@@ -15,6 +15,7 @@ import {
   Hash,
   Webhook,
 } from "lucide-react";
+import { useModal } from "../lib/useModal";
 
 export default function SubscribeModal({ isOpen, onClose }) {
   const [activeTab, setActiveTab] = useState("email"); // 'email' | 'discord' | 'slack' | 'custom' | 'rss'
@@ -35,6 +36,15 @@ export default function SubscribeModal({ isOpen, onClose }) {
     }
   }, [isOpen]);
 
+  const handleClose = () => {
+    setStatus("idle");
+    setTestingStatus("idle");
+    setErrorMsg("");
+    setSuccessMsg("");
+    onClose();
+  };
+  useModal(isOpen, handleClose);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
@@ -48,8 +58,8 @@ export default function SubscribeModal({ isOpen, onClose }) {
         return;
       }
     } else if (["discord", "slack", "custom"].includes(activeTab)) {
-      if (!webhookUrl || !webhookUrl.startsWith("http")) {
-        setErrorMsg("Please enter a valid HTTP/HTTPS webhook URL.");
+      if (!webhookUrl || !webhookUrl.startsWith("https://")) {
+        setErrorMsg("Please enter a valid HTTPS webhook URL.");
         return;
       }
     }
@@ -71,14 +81,15 @@ export default function SubscribeModal({ isOpen, onClose }) {
       setSuccessMsg(res.data.message || "Subscribed successfully!");
       setStatus("success");
     } catch (err) {
-      console.warn("Subscription note:", err.message);
-      setStatus("success");
-      setSuccessMsg("Subscription recorded successfully!");
+      setStatus("error");
+      setErrorMsg(
+        err.response?.data?.error || "Could not save your subscription. Please try again.",
+      );
     }
   };
 
   const handleTestWebhook = async () => {
-    if (!webhookUrl || !webhookUrl.startsWith("http")) {
+    if (!webhookUrl || !webhookUrl.startsWith("https://")) {
       setErrorMsg("Please enter a valid webhook URL to test.");
       return;
     }
@@ -112,14 +123,6 @@ export default function SubscribeModal({ isOpen, onClose }) {
     } catch (e) {}
   };
 
-  const handleClose = () => {
-    setStatus("idle");
-    setTestingStatus("idle");
-    setErrorMsg("");
-    setSuccessMsg("");
-    onClose();
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
@@ -128,9 +131,10 @@ export default function SubscribeModal({ isOpen, onClose }) {
         aria-hidden="true"
       />
       <div
-        className="relative w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] shadow-2xl p-6 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
+        className="relative w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] shadow-2xl p-6 max-h-[90vh] overflow-y-auto flex flex-col animate-in fade-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
+        aria-label="Status alerts and webhooks"
       >
         <button
           type="button"
@@ -196,6 +200,7 @@ export default function SubscribeModal({ isOpen, onClose }) {
               </label>
               <input
                 type="email"
+                aria-label="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="developer@prodevopsguytech.com"
@@ -208,7 +213,7 @@ export default function SubscribeModal({ isOpen, onClose }) {
             </div>
 
             {errorMsg && <p className="text-xs text-red-500 font-mono">{errorMsg}</p>}
-            {successMsg && <p className="text-xs text-emerald-400 font-mono">{successMsg}</p>}
+            {successMsg && <p className="text-xs text-emerald-600 dark:text-emerald-400 font-mono">{successMsg}</p>}
 
             <button
               type="submit"
@@ -228,10 +233,11 @@ export default function SubscribeModal({ isOpen, onClose }) {
                 <label className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
                   {activeTab.toUpperCase()} Webhook URL
                 </label>
-                <span className="text-[10px] text-[var(--text-muted)]">HTTP/HTTPS</span>
+                <span className="text-[10px] text-[var(--text-muted)]">HTTPS only</span>
               </div>
               <input
                 type="url"
+                aria-label="Webhook URL"
                 value={webhookUrl}
                 onChange={(e) => setWebhookUrl(e.target.value)}
                 placeholder={
@@ -254,7 +260,7 @@ export default function SubscribeModal({ isOpen, onClose }) {
             </div>
 
             {errorMsg && <p className="text-xs text-red-500 font-mono">{errorMsg}</p>}
-            {successMsg && <p className="text-xs text-emerald-400 font-mono">{successMsg}</p>}
+            {successMsg && <p className="text-xs text-emerald-600 dark:text-emerald-400 font-mono">{successMsg}</p>}
 
             <div className="flex items-center gap-2 pt-1">
               <button
