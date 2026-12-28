@@ -38,30 +38,22 @@ const Notification = ({
       case "success":
         return {
           bg: "bg-white dark:bg-slate-900",
-          border: "border-emerald-300 dark:border-emerald-700/60",
-          text: "text-emerald-800 dark:text-emerald-100",
           iconBg: "bg-emerald-100 dark:bg-emerald-900",
         };
       case "error":
         return {
           bg: "bg-white dark:bg-slate-900",
-          border: "border-red-300 dark:border-red-700/60",
-          text: "text-red-800 dark:text-red-100",
           iconBg: "bg-red-100 dark:bg-red-900",
         };
       case "warning":
         return {
           bg: "bg-white dark:bg-slate-900",
-          border: "border-amber-300 dark:border-amber-700/60",
-          text: "text-amber-800 dark:text-amber-100",
           iconBg: "bg-amber-100 dark:bg-amber-900",
         };
       case "info":
       default:
         return {
           bg: "bg-white dark:bg-slate-900",
-          border: "border-indigo-300 dark:border-indigo-700/60",
-          text: "text-indigo-800 dark:text-indigo-100",
           iconBg: "bg-indigo-100 dark:bg-indigo-900",
         };
     }
@@ -72,9 +64,9 @@ const Notification = ({
   return (
     <motion.div
       className="w-full max-w-md"
-      initial={{ opacity: 0, y: -12, x: 20 }}
-      animate={{ opacity: 1, y: 0, x: 0 }}
-      exit={{ opacity: 0, y: -12, x: 20 }}
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 24 }}
       transition={{
         type: "spring",
         stiffness: 500,
@@ -82,7 +74,7 @@ const Notification = ({
       }}
     >
       <motion.div
-        className={`${typeStyles.bg} ${typeStyles.border} border rounded-2xl shadow-card-hover p-4 flex items-start`}
+        className={`${typeStyles.bg} rounded-2xl shadow-card-hover p-4 flex items-center`}
         role="alert"
         initial={{ scale: 0.9 }}
         animate={{ scale: 1 }}
@@ -105,7 +97,7 @@ const Notification = ({
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <p className={`text-sm font-medium ${typeStyles.text}`}>{message}</p>
+          <p className={`text-sm font-medium text-[var(--text)]`}>{message}</p>
         </motion.div>
         <motion.button
           type="button"
@@ -161,7 +153,7 @@ export const NotificationProvider = ({ children }) => {
   return (
     <NotificationContext.Provider value={contextValue}>
       {children}
-      <div className="fixed top-20 right-4 left-4 sm:left-auto z-[45] space-y-3 flex flex-col items-end pointer-events-none">
+      <div className="fixed inset-x-4 bottom-6 z-[45] space-y-3 flex flex-col items-center pointer-events-none">
         <AnimatePresence>
           {notifications.map((notification) => (
             <div key={notification.id} className="pointer-events-auto">

@@ -53,15 +53,15 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
           {
             label: 'Response Time (ms)',
             data: responseTimeData,
-            borderColor: 'rgba(59, 130, 246, 1)', // Blue
-            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            borderColor: 'rgba(0, 113, 227, 1)', // Blue
+            backgroundColor: 'rgba(0, 113, 227, 0.1)',
             fill: true,
             tension: 0.4,
             borderWidth: 2,
             pointRadius: 3,
             pointBackgroundColor: hourlyData.map(data => {
               switch (data.status) {
-                case 'operational': return 'rgb(16, 185, 129)'; // Green
+                case 'operational': return 'rgb(52, 199, 89)'; // Green
                 case 'degraded': return 'rgb(245, 158, 11)'; // Yellow
                 case 'outage': return 'rgb(239, 68, 68)'; // Red
                 default: return 'rgb(107, 114, 128)'; // Gray
@@ -82,8 +82,8 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
           {
             label: 'Response Time (ms)',
             data: dailyData.map(data => data.avgResponseTime),
-            borderColor: 'rgba(59, 130, 246, 1)', // Blue
-            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            borderColor: 'rgba(0, 113, 227, 1)', // Blue
+            backgroundColor: 'rgba(0, 113, 227, 0.1)',
             yAxisID: 'y',
             tension: 0.4,
             fill: true,
@@ -93,8 +93,8 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
           {
             label: 'Uptime (%)',
             data: dailyData.map(data => data.uptime),
-            borderColor: 'rgba(16, 185, 129, 1)', // Green
-            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            borderColor: 'rgba(52, 199, 89, 1)', // Green
+            backgroundColor: 'rgba(52, 199, 89, 0.1)',
             yAxisID: 'y1',
             tension: 0.4,
             fill: true,
@@ -120,9 +120,9 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
         position: 'top',
         labels: {
           usePointStyle: true,
-          boxWidth: 10,
+          boxHeight: 6,
           padding: 20,
-          color: '#94a3b8'
+          color: '#8e8e93'
         },
       },
       tooltip: {
@@ -140,7 +140,7 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
     scales: {
       x: {
         ticks: {
-          color: '#94a3b8',
+          color: '#8e8e93',
           maxRotation: 45,
           minRotation: 45,
         },
@@ -157,10 +157,10 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
         title: {
           display: true,
           text: 'Response Time (ms)',
-          color: '#94a3b8',
+          color: '#8e8e93',
         },
         ticks: {
-          color: '#94a3b8',
+          color: '#8e8e93',
         },
         grid: {
           color: 'rgba(107, 114, 128, 0.1)',
@@ -176,10 +176,10 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
           title: {
             display: true,
             text: 'Uptime (%)',
-            color: '#94a3b8',
+            color: '#8e8e93',
           },
           ticks: {
-            color: '#94a3b8',
+            color: '#8e8e93',
           },
           grid: {
             drawOnChartArea: false,
@@ -190,10 +190,10 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
   };
 
   const tabClass = (active) =>
-    `px-3 py-1 text-xs font-medium rounded-md border transition-colors ${
+    `seg-item ${
       active
-        ? "bg-[#0969da] text-white border-[#0969da] dark:bg-[#238636] dark:border-[#238636]"
-        : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:bg-[var(--page-bg)]"
+        ? "seg-item-active"
+        : ""
     }`;
 
   return (
@@ -201,7 +201,7 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
       {!embedded && (
         <div className="flex justify-between items-center mb-4">
           <h3 className="text-base font-semibold truncate">{siteName}</h3>
-          <div className="flex gap-2">
+          <div className="seg">
             <button type="button" onClick={() => setTimeRange("24h")} className={tabClass(timeRange === "24h")}>
               Hourly
             </button>
@@ -212,7 +212,7 @@ const HistoricalChart = ({ siteHistory, siteId, siteName, embedded = false }) =>
         </div>
       )}
       {embedded && (
-        <div className="flex gap-2 mb-4">
+        <div className="seg mb-4 max-w-full overflow-x-auto">
           <button type="button" onClick={() => setTimeRange("24h")} className={tabClass(timeRange === "24h")}>
             Hourly
           </button>

@@ -67,7 +67,7 @@ export default function LatencySparkline({
   if (points.length < 2) {
     return (
       <span
-        className={`inline-block text-center text-[10px] font-mono text-[var(--text-muted)] ${className}`}
+        className={`inline-block text-center text-xs text-[var(--text-muted)] ${className}`}
         style={{ width }}
         title="Not enough samples for a trend yet"
       >
@@ -79,10 +79,10 @@ export default function LatencySparkline({
   // Color selection based on health
   const strokeColor =
     status === "outage"
-      ? "#ef4444"
+      ? "#ff3b30"
       : status === "degraded" || max > 600
-      ? "#f59e0b"
-      : "#00d4aa";
+      ? "#ff9f0a"
+      : "#34c759";
 
   const activePoint = hoverIndex !== null ? coordinates[hoverIndex] : null;
 
@@ -148,7 +148,7 @@ export default function LatencySparkline({
         {/* Hover Tooltip */}
         {activePoint && (
           <div
-            className="absolute bottom-full mb-1 z-30 pointer-events-none -translate-x-1/2 px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-mono whitespace-nowrap shadow-md border border-slate-700"
+            className="absolute bottom-full mb-1 z-30 pointer-events-none -translate-x-1/2 px-2 py-0.5 rounded bg-slate-900 text-white text-xs whitespace-nowrap shadow-md border border-slate-700"
             style={{ left: `${activePoint.x}px` }}
           >
             {activePoint.val}ms
@@ -157,9 +157,9 @@ export default function LatencySparkline({
       </div>
 
       {showLabels && (
-        <div className="hidden sm:flex flex-col text-[10px] font-mono text-[var(--text-muted)] leading-tight text-right">
+        <div className="hidden sm:flex flex-col text-xs text-[var(--text-muted)] leading-tight text-right">
           <span>{points[points.length - 1]}ms</span>
-          <span className="text-[9px] opacity-70">avg {avg}ms</span>
+          <span className="text-xs opacity-70">avg {avg}ms</span>
         </div>
       )}
     </div>

@@ -60,7 +60,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -82,11 +82,11 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
         </button>
 
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 rounded-xl bg-[rgba(0,212,170,0.12)] text-[var(--accent)]">
+          <div className="p-2.5 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
             <Shield className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-lg font-bold">Status Badge Studio</h3>
+            <h3 className="text-lg font-semibold">Status Badge Studio</h3>
             <p className="text-xs text-[var(--text-muted)]">
               Embed live dynamic SVG status badges in GitHub READMEs, docs, and portals.
             </p>
@@ -96,7 +96,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
         {/* Target Site Selector */}
         <div className="space-y-4">
           <div>
-            <label htmlFor="badge-site" className="block text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+            <label htmlFor="badge-site" className="block text-xs text-[var(--text-muted)] mb-1.5">
               Select Target Service
             </label>
             <select
@@ -116,10 +116,10 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
 
           {/* Live Preview Box */}
           <div className="p-5 rounded-xl border border-slate-200 dark:border-[var(--border)] bg-slate-50 dark:bg-slate-950/60 flex flex-col items-center justify-center text-center gap-2.5">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               Live Badge Preview
             </span>
-            <div className="p-2 rounded bg-white dark:bg-black/40 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <div className="p-2 rounded bg-white dark:bg-black/40 border border-slate-200 dark:border-slate-800">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 key={selectedSite.badgeEndpoint}
@@ -131,7 +131,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
                 }}
               />
             </div>
-            <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-medium">
+            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
               Reflects the latest recorded status check
             </span>
           </div>
@@ -141,7 +141,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
             {/* Markdown */}
             <div className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+                <span className="text-xs text-[var(--text-muted)] block">
                   GitHub Markdown
                 </span>
                 <code className="text-xs font-mono text-[var(--text)] truncate block mt-0.5">
@@ -151,7 +151,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
               <button
                 type="button"
                 onClick={() => handleCopy(markdownSnippet, "markdown")}
-                className="status-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1 shrink-0"
+                className="status-btn-secondary shrink-0"
               >
                 {copiedType === "markdown" ? (
                   <>
@@ -170,7 +170,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
             {/* HTML */}
             <div className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+                <span className="text-xs text-[var(--text-muted)] block">
                   HTML Embed
                 </span>
                 <code className="text-xs font-mono text-[var(--text)] truncate block mt-0.5">
@@ -180,7 +180,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
               <button
                 type="button"
                 onClick={() => handleCopy(htmlSnippet, "html")}
-                className="status-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1 shrink-0"
+                className="status-btn-secondary shrink-0"
               >
                 {copiedType === "html" ? (
                   <>
@@ -199,7 +199,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
             {/* Direct SVG URL */}
             <div className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+                <span className="text-xs text-[var(--text-muted)] block">
                   Direct SVG URL
                 </span>
                 <code className="text-xs font-mono text-[var(--text)] truncate block mt-0.5">
@@ -209,7 +209,7 @@ export default function BadgeStudioModal({ isOpen, onClose, sites = [] }) {
               <button
                 type="button"
                 onClick={() => handleCopy(svgUrlSnippet, "url")}
-                className="status-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1 shrink-0"
+                className="status-btn-secondary shrink-0"
               >
                 {copiedType === "url" ? (
                   <>

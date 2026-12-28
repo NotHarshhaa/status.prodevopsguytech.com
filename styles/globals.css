@@ -4,52 +4,43 @@
 
 :root {
   color-scheme: light;
-  --page-bg: #f8fafc;
-  --page-bg-mesh: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 212, 170, 0.08), transparent),
-    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(99, 102, 241, 0.05), transparent);
+  --page-bg: #f5f5f7;
   --surface: #ffffff;
   --surface-solid: #ffffff;
-  --surface-raised: #f8fafc;
-  --border: rgba(15, 23, 42, 0.08);
-  --border-glow: rgba(0, 212, 170, 0.25);
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --accent: #00b894;
-  --accent-secondary: #6366f1;
-  --accent-glow: rgba(0, 212, 170, 0.35);
-  --hero-operational: linear-gradient(135deg, #059669 0%, #00d4aa 50%, #10b981 100%);
-  --hero-degraded: linear-gradient(135deg, #d97706 0%, #f59e0b 50%, #fbbf24 100%);
-  --hero-outage: linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #f87171 100%);
-  --hero-maintenance: linear-gradient(135deg, #2563eb 0%, #6366f1 50%, #818cf8 100%);
-  --grid-color: rgba(15, 23, 42, 0.03);
-  --header-blur: rgba(255, 255, 255, 0.85);
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 2px 6px rgba(15, 23, 42, 0.02);
-  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --surface-raised: #f5f5f7;
+  --fill: #e8e8ed;
+  --fill-soft: #f0f0f5;
+  --track: #e6e6ea;
+  --segment: #ffffff;
+  --border: rgba(0, 0, 0, 0.09);
+  --no-data: #e5e5ea;
+  --text: #1d1d1f;
+  --text-muted: #6e6e73;
+  --accent: #0066cc;
+  --accent-fill: #0071e3;
+  --accent-soft: rgba(0, 113, 227, 0.1);
+  --header-blur: rgba(245, 245, 247, 0.85);
+  --showcase: #000000;
 }
 
 .dark {
   color-scheme: dark;
-  --page-bg: #0a0e17;
-  --page-bg-mesh: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 212, 170, 0.12), transparent),
-    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(99, 102, 241, 0.08), transparent);
-  --surface: #0f172a;
-  --surface-solid: #0f172a;
-  --surface-raised: #1e293b;
-  --border: rgba(148, 163, 184, 0.12);
-  --border-glow: rgba(0, 212, 170, 0.2);
-  --text: #f1f5f9;
-  --text-muted: #94a3b8;
-  --accent: #00d4aa;
-  --accent-secondary: #818cf8;
-  --accent-glow: rgba(0, 212, 170, 0.25);
-  --hero-operational: linear-gradient(135deg, #047857 0%, #059669 40%, #00d4aa 100%);
-  --hero-degraded: linear-gradient(135deg, #b45309 0%, #d97706 40%, #f59e0b 100%);
-  --hero-outage: linear-gradient(135deg, #b91c1c 0%, #dc2626 40%, #ef4444 100%);
-  --hero-maintenance: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 40%, #6366f1 100%);
-  --grid-color: rgba(148, 163, 184, 0.04);
-  --header-blur: rgba(10, 14, 23, 0.85);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.2);
-  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --page-bg: #000000;
+  --surface: #1c1c1e;
+  --surface-solid: #1c1c1e;
+  --surface-raised: #2c2c2e;
+  --fill: #3a3a3c;
+  --fill-soft: #2c2c2e;
+  --track: #1c1c1e;
+  --segment: #48484a;
+  --border: rgba(255, 255, 255, 0.12);
+  --no-data: #3a3a3c;
+  --text: #f5f5f7;
+  --text-muted: #a1a1a6;
+  --accent: #2997ff;
+  --accent-soft: rgba(41, 151, 255, 0.16);
+  --header-blur: rgba(0, 0, 0, 0.8);
+  --showcase: #121214;
 }
 
 @layer base {
@@ -58,357 +49,306 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Universal Custom Scrollbars - eliminates dark Windows native scrollbars in light mode */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
-  }
-
-  .dark * {
-    scrollbar-color: #334155 transparent;
-  }
-
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
-    border-radius: 9999px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background-color: #94a3b8;
-  }
-
-  .dark ::-webkit-scrollbar-thumb {
-    background-color: #334155;
-  }
-
-  .dark ::-webkit-scrollbar-thumb:hover {
-    background-color: #475569;
-  }
-
-  ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
   body {
     @apply font-sans antialiased;
     background: var(--page-bg);
     color: var(--text);
+    font-size: 17px;
+    line-height: 1.47;
+    letter-spacing: -0.016em;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fill) transparent;
+  }
+
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent-fill);
+    outline-offset: 2px;
   }
 
   ::selection {
-    background: rgba(0, 212, 170, 0.25);
-    color: var(--text);
+    background: rgba(0, 113, 227, 0.25);
   }
 }
 
 @layer components {
   .status-page {
-    @apply min-h-screen flex flex-col relative;
-    overflow-x: clip; /* decorative glows must not widen the page */
+    @apply relative flex min-h-screen flex-col;
+    overflow-x: clip;
     background-color: var(--page-bg);
-    background-image: var(--page-bg-mesh);
-    background-repeat: no-repeat;
-    background-attachment: fixed;
     color: var(--text);
   }
 
-  .status-container {
-    @apply w-full max-w-3xl mx-auto px-4 sm:px-6;
-  }
-
   .status-container-wide {
-    @apply w-full max-w-5xl mx-auto px-4 sm:px-6;
+    @apply mx-auto w-full max-w-[1160px] px-5;
   }
 
   .status-header-bar {
     background: var(--header-blur);
-    border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
   }
 
-  .status-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-card);
-    @apply rounded-2xl;
-    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+  /* Type */
+  .headline {
+    font-size: clamp(34px, 4.7vw, 56px);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
   }
 
-  .status-card:hover {
-    box-shadow: var(--shadow-card-hover);
-    border-color: var(--border-glow);
+  .section-title {
+    @apply text-[24px] font-semibold sm:text-[28px];
+    line-height: 1.14;
+    letter-spacing: -0.022em;
   }
 
+  .status-section-title {
+    @apply text-xs;
+    color: var(--text-muted);
+  }
+
+  /* Surfaces */
+  .status-card,
   .status-card-static {
     background: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-card);
-    @apply rounded-2xl;
+    border-radius: 24px;
   }
 
   .status-metric-card {
     background: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-card);
-    @apply rounded-2xl p-5 relative overflow-hidden;
-    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+    border-radius: 24px;
+    padding: 22px;
   }
 
-  .status-metric-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, var(--accent), var(--accent-secondary));
-    opacity: 0.6;
+  /* Segmented control */
+  .seg-scroll {
+    @apply max-w-full overflow-x-auto;
+    scrollbar-width: none;
   }
 
-  .status-metric-card:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-card-hover);
-    border-color: var(--border-glow);
+  .seg {
+    @apply inline-flex;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--track);
   }
 
-  .status-section-title {
-    @apply text-[11px] font-semibold uppercase tracking-[0.12em] font-mono;
+  .seg-item {
+    @apply inline-flex items-center whitespace-nowrap text-[14px] font-medium transition-colors;
+    height: 32px;
+    padding: 0 15px;
+    border-radius: 9px;
     color: var(--text-muted);
   }
 
-  .status-row {
-    @apply flex items-center justify-between gap-4 py-4 transition-colors duration-200;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .status-row:last-child {
-    border-bottom: none;
-  }
-
-  .status-row:hover {
-    background: rgba(0, 212, 170, 0.04);
-  }
-
-  .dark .status-row:hover {
-    background: rgba(0, 212, 170, 0.06);
-  }
-
-  .status-dot {
-    @apply h-2.5 w-2.5 rounded-full flex-shrink-0;
-    box-shadow: 0 0 8px currentColor;
-  }
-
-  .status-hero {
-    @apply py-10 sm:py-14 text-center relative overflow-hidden;
-  }
-
-  .status-hero-operational {
-    background: var(--hero-operational);
-  }
-
-  .status-hero-degraded {
-    background: var(--hero-degraded);
-  }
-
-  .status-hero-outage {
-    background: var(--hero-outage);
-  }
-
-  .status-hero-maintenance {
-    background: var(--hero-maintenance);
-  }
-
-  .status-hero::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-    opacity: 0.5;
-  }
-
-  .status-hero::after {
-    content: "";
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-  }
-
-  .status-nav-link {
-    @apply text-sm font-medium transition-all duration-200 px-3.5 py-2 rounded-xl;
-    color: var(--text-muted);
-  }
-
-  .status-nav-link:hover {
+  .seg-item:hover {
     color: var(--text);
-    background: rgba(0, 212, 170, 0.08);
   }
 
-  .status-nav-link-active {
-    color: var(--accent);
-    background: rgba(0, 212, 170, 0.12);
-    @apply font-semibold;
+  .seg-item-active {
+    background: var(--segment);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
   }
 
-  .dark .status-nav-link-active {
-    color: #00d4aa;
+  /* Controls */
+  .status-btn-primary,
+  .status-btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-[17px] py-[5px] text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .status-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200;
-    background: linear-gradient(135deg, var(--accent) 0%, #00b894 100%);
+    @apply font-medium;
+    background: var(--accent-fill);
     color: #ffffff;
-    box-shadow: 0 2px 8px var(--accent-glow);
   }
 
-  .status-btn-primary:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 16px var(--accent-glow);
+  .status-btn-primary:hover:not(:disabled) {
+    background: #0062c4;
   }
 
   .status-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 text-sm font-medium rounded-xl border transition-all duration-200;
-    background: var(--surface);
-    border-color: var(--border);
-    color: var(--text);
-    backdrop-filter: blur(8px);
+    @apply font-semibold;
+    background: var(--fill-soft);
+    color: var(--accent);
   }
 
-  .status-btn-secondary:hover {
-    background: rgba(0, 212, 170, 0.08);
-    border-color: var(--border-glow);
+  .status-btn-secondary:hover:not(:disabled) {
+    background: var(--fill);
+  }
+
+  /* Grey buttons need a darker fill when they sit straight on the page */
+  .on-page .status-btn-secondary {
+    background: var(--fill);
+  }
+
+  .on-page .status-btn-secondary:hover:not(:disabled) {
+    background: var(--no-data);
+  }
+
+  .on-page .status-card-static .status-btn-secondary {
+    background: var(--fill-soft);
+  }
+
+  .on-page .status-card-static .status-btn-secondary:hover:not(:disabled) {
+    background: var(--fill);
+  }
+
+  .icon-btn {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors;
+    color: var(--text-muted);
+  }
+
+  .icon-btn:hover {
+    background: var(--fill);
+    color: var(--text);
   }
 
   .status-input {
-    @apply w-full px-3.5 py-2.5 text-sm rounded-xl border outline-none transition-all duration-200;
+    @apply w-full rounded-xl px-3.5 py-2.5 text-sm outline-none;
     background: var(--surface-solid);
-    border-color: var(--border);
+    border: 1px solid var(--border);
     color: var(--text);
   }
 
+  .status-input::placeholder {
+    color: var(--text-muted);
+  }
+
   .status-input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-glow);
+    border-color: var(--accent-fill);
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
 
   .status-link {
     color: var(--accent);
-    @apply font-medium transition-colors duration-200;
   }
 
   .status-link:hover {
-    color: var(--accent-secondary);
+    text-decoration: underline;
   }
 
-  .uptime-day {
-    @apply flex-1 min-w-0 rounded-[3px];
-    height: 32px;
-    transition: transform 150ms ease, filter 150ms ease;
-  }
-
-  .uptime-day:hover {
-    transform: scaleY(1.15);
-    z-index: 1;
-    filter: brightness(1.15);
-  }
-
-  .incident-timeline-line {
-    @apply absolute left-[11px] top-3 bottom-0 w-px;
-    background: linear-gradient(to bottom, var(--accent), var(--border));
-  }
-
-  .status-logo {
-    @apply h-9 w-9 rounded-xl flex items-center justify-center relative overflow-hidden;
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
-    box-shadow: 0 4px 12px var(--accent-glow);
-  }
-
-  .status-logo::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, transparent 50%);
-  }
-
-  .status-group-header {
-    @apply px-5 py-4 border-b relative;
-    border-color: var(--border);
-    background: linear-gradient(135deg, rgba(0, 212, 170, 0.04) 0%, transparent 60%);
-  }
-
-  .dark .status-group-header {
-    background: linear-gradient(135deg, rgba(0, 212, 170, 0.08) 0%, transparent 60%);
+  .status-dot {
+    @apply h-2 w-2 flex-shrink-0 rounded-full;
   }
 
   .status-badge {
-    @apply text-[11px] px-2.5 py-1 rounded-full font-medium font-mono tracking-wide;
+    @apply whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium;
   }
 
-  .status-pulse-ring {
-    animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  /* Service list rows: no divider under the last row */
+  .service-row + .service-row {
+    border-top: 1px solid var(--border);
   }
 
-  @keyframes pulse-ring {
-    0%, 100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 0.5;
-      transform: scale(1.05);
+  @media (min-width: 1024px) {
+    .service-row:nth-child(2) {
+      border-top: none;
     }
   }
 
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
+  /* Showcase card */
+  .showcase {
+    @apply grid grid-cols-1 items-center gap-9 px-6 py-9 sm:px-[34px] lg:grid-cols-2;
+    border-radius: 28px;
+    background: radial-gradient(ellipse 60% 90% at 78% 50%, rgba(118, 185, 0, 0.16), transparent),
+      var(--showcase);
+    color: #f5f5f7;
   }
 
-  @keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
+  .showcase-button {
+    @apply rounded-full px-[30px] py-[10px] text-[17px] font-semibold transition-colors;
+    background: #f5f5f7;
+    color: #1d1d1f;
   }
 
-  .status-shimmer {
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(0, 212, 170, 0.08) 50%,
-      transparent 100%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 3s ease-in-out infinite;
+  .showcase-button:hover {
+    background: #ffffff;
   }
 
-  .keyboard-navigation *:focus-visible {
-    @apply outline-2 outline-offset-2;
-    outline-color: var(--accent);
+  .tray {
+    @apply grid grid-cols-3 gap-2 p-2.5 sm:grid-cols-4;
+    border-radius: 22px;
+    background: #1c1c1f;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 0 60px rgba(118, 185, 0, 0.16);
   }
 
-  /* Terminal aesthetic */
+  .tray-slot {
+    @apply flex min-w-0 flex-col items-center gap-2 px-1 pb-2 pt-3 transition-colors;
+    border-radius: 14px;
+    background: linear-gradient(160deg, #38383c, #232326);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  .tray-slot:hover {
+    background: #46464b;
+  }
+
+  .chip {
+    @apply inline-flex h-11 w-11 items-center justify-center;
+    border-radius: 9px;
+    color: #10240a;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+
+  .chip-operational {
+    background: linear-gradient(135deg, #a5e86b, #62b526 55%, #3d8a12);
+  }
+
+  .chip-degraded {
+    background: linear-gradient(135deg, #ffd479, #ff9f0a 60%, #c77700);
+  }
+
+  .chip-outage {
+    background: linear-gradient(135deg, #ff8a80, #ff3b30 60%, #b3150c);
+    color: #ffffff;
+  }
+
+  .chip-maintenance {
+    background: linear-gradient(135deg, #7cc0ff, #0a84ff 60%, #0058b0);
+    color: #ffffff;
+  }
+
+  .chip-unknown {
+    background: #636366;
+    color: #ffffff;
+  }
+
+  /* Uptime bars */
+  .uptime-day {
+    @apply min-w-0 flex-1 rounded-[2px];
+    height: 32px;
+  }
+
+  .uptime-day:hover {
+    opacity: 0.6;
+  }
+
+  .incident-timeline-line {
+    @apply absolute bottom-0 left-[11px] top-3 w-px;
+    background: var(--border);
+  }
+
+  /* Diagnostics console */
   .terminal-panel {
-    @apply rounded-2xl overflow-hidden font-mono text-sm;
-    background: #0d1117;
-    border: 1px solid rgba(0, 212, 170, 0.15);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    @apply overflow-hidden font-mono text-[13px];
+    border-radius: 24px;
+    background: #121214;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   }
 
   .terminal-titlebar {
-    @apply flex items-center gap-3 px-4 py-2.5;
-    background: rgba(255, 255, 255, 0.03);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    @apply flex items-center gap-3 px-5 py-3;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   .terminal-dots {
@@ -424,133 +364,43 @@
   .terminal-dot-green { background: #28c840; }
 
   .terminal-title {
-    @apply flex-1 text-[11px] text-slate-500 truncate;
+    @apply flex-1 truncate text-xs;
+    color: #98989d;
   }
 
   .terminal-copy-btn {
-    @apply p-1.5 rounded-lg text-slate-500 hover:text-slate-300 hover:bg-white/5 transition-colors;
+    @apply rounded-full p-2 transition-colors hover:bg-white/10;
+    color: #98989d;
   }
 
   .terminal-body {
-    @apply p-4 sm:p-5 space-y-1 min-h-[200px] relative;
-    background: linear-gradient(180deg, #0d1117 0%, #0a0e14 100%);
+    @apply relative min-h-[200px] space-y-1 p-5 sm:p-6;
   }
 
   .terminal-line {
-    @apply leading-relaxed;
+    @apply break-words leading-relaxed;
   }
 
-  .terminal-prompt {
-    color: #00d4aa;
-  }
-
-  .terminal-separator {
-    color: #475569;
-  }
-
-  .terminal-path {
-    color: #818cf8;
-  }
-
-  .terminal-cmd {
-    color: #e2e8f0;
-  }
-
-  .terminal-muted {
-    color: #64748b;
-  }
-
-  .terminal-key {
-    color: #94a3b8;
-  }
-
-  .terminal-value {
-    color: #e2e8f0;
-  }
-
-  .terminal-success {
-    color: #34d399;
-  }
-
-  .terminal-warn {
-    color: #fbbf24;
-  }
-
-  .terminal-error {
-    color: #f87171;
-  }
+  .terminal-prompt,
+  .terminal-success { color: #7ad93f; }
+  .terminal-path { color: #64b5ff; }
+  .terminal-cmd,
+  .terminal-value { color: #f5f5f7; }
+  .terminal-separator,
+  .terminal-muted,
+  .terminal-key { color: #98989d; }
+  .terminal-warn { color: #ffb340; }
+  .terminal-error { color: #ff6961; }
 
   .terminal-cursor {
-    @apply inline-block w-2 h-4 ml-0.5 align-middle;
-    background: #00d4aa;
+    @apply ml-0.5 inline-block h-4 w-2 align-middle;
+    background: #7ad93f;
     animation: terminal-blink 1s step-end infinite;
   }
 
   @keyframes terminal-blink {
     0%, 100% { opacity: 1; }
     50% { opacity: 0; }
-  }
-
-  .terminal-metrics {
-    @apply grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4;
-  }
-
-  .terminal-metric {
-    @apply rounded-xl px-4 py-3 text-center;
-    background: var(--surface);
-    border: 1px solid var(--border);
-  }
-
-  .terminal-metric-value {
-    @apply text-xl font-bold tabular-nums;
-    color: var(--accent);
-  }
-
-  .terminal-metric-label {
-    @apply text-[10px] uppercase tracking-wider mt-1;
-    color: var(--text-muted);
-  }
-
-  /* Dedicated smooth scrollbar for overflow tables */
-  .status-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
-  }
-
-  .dark .status-scrollbar {
-    scrollbar-color: #334155 transparent;
-  }
-
-  .status-scrollbar::-webkit-scrollbar {
-    height: 6px;
-    width: 6px;
-  }
-
-  .status-scrollbar::-webkit-scrollbar-track {
-    background: rgba(15, 23, 42, 0.03);
-    border-radius: 9999px;
-  }
-
-  .dark .status-scrollbar::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.04);
-    border-radius: 9999px;
-  }
-
-  .status-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
-    border-radius: 9999px;
-  }
-
-  .status-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: #94a3b8;
-  }
-
-  .dark .status-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #334155;
-  }
-
-  .dark .status-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: #475569;
   }
 }
 

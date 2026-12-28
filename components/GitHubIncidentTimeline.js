@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import {
-  Calendar,
   CheckCircle2,
   AlertTriangle,
   Clock,
@@ -67,12 +66,11 @@ export default function GitHubIncidentTimeline({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-bold flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-[var(--accent)]" />
-            GitHub-Style Daily Incident & Postmortem Log
+          <h2 className="section-title">
+            Incident log
           </h2>
           <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            Chronological system availability and postmortem history for the past {daysToShow} days.
+            The past {daysToShow} days, by UTC date.
           </p>
         </div>
       </div>
@@ -81,24 +79,24 @@ export default function GitHubIncidentTimeline({
         {dailyTimeline.map((day) => (
           <div
             key={day.dayStr}
-            className="status-card-static overflow-hidden border border-[var(--border)]"
+            className="status-card-static overflow-hidden"
           >
             {/* Day Header */}
-            <div className="px-4 py-3 bg-[var(--surface-raised)] border-b border-[var(--border)] flex items-center justify-between">
-              <span className="text-xs font-mono font-semibold text-[var(--text)]">
+            <div className="px-[22px] pt-4 flex items-center justify-between">
+              <span className="text-xs font-semibold text-[var(--text)]">
                 {day.formattedHeader}
               </span>
-              <span className="text-[10px] font-mono text-[var(--text-muted)]">
+              <span className="text-xs text-[var(--text-muted)]">
                 {day.incidents.length > 0
                   ? `${day.incidents.length} event${day.incidents.length > 1 ? "s" : ""}`
-                  : "Normal Operations"}
+                  : "Normal"}
               </span>
             </div>
 
             {/* Day Body */}
-            <div className="p-4">
+            <div className="px-[22px] pb-4 pt-1.5">
               {day.incidents.length === 0 ? (
-                <div className="text-xs text-[var(--text-muted)] font-mono py-1 flex items-center gap-2">
+                <div className="text-xs text-[var(--text-muted)] py-1 flex items-center gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                   <span>No incidents reported{day === dailyTimeline[0] ? " today" : ""}.</span>
                 </div>
@@ -114,24 +112,24 @@ export default function GitHubIncidentTimeline({
                     return (
                       <div
                         key={inc.id}
-                        className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
+                        className="rounded-xl bg-[var(--surface-raised)] p-4 space-y-3"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div>
                             <div className="flex flex-wrap items-center gap-2 mb-1">
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-200/50 dark:bg-slate-800 text-[var(--text-muted)] border border-[var(--border)]">
+                              <span className="text-xs px-2 py-0.5 rounded bg-slate-200/50 dark:bg-slate-800 text-[var(--text-muted)] border border-[var(--border)]">
                                 {inc.id}
                               </span>
-                              <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${sev.badge}`}>
+                              <span className={`text-xs px-2 py-0.5 rounded ${sev.badge}`}>
                                 {sev.label}
                               </span>
                               {isResolved && (
-                                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 font-medium">
+                                <span className="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 font-medium">
                                   Resolved
                                 </span>
                               )}
                             </div>
-                            <h3 className="text-sm font-bold text-[var(--text)]">
+                            <h3 className="text-sm font-semibold text-[var(--text)]">
                               {inc.title}
                             </h3>
                           </div>
@@ -143,7 +141,7 @@ export default function GitHubIncidentTimeline({
                                 isExpanded ? null : inc.id
                               )
                             }
-                            className="status-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1 self-start sm:self-auto font-mono"
+                            className="status-btn-secondary self-start sm:self-auto "
                           >
                             <span>Timeline</span>
                             {isExpanded ? (
@@ -159,7 +157,7 @@ export default function GitHubIncidentTimeline({
                           {inc.affectedSites.map((site) => (
                             <span
                               key={site}
-                              className="text-[11px] px-2 py-0.5 rounded-md border border-[var(--border)] bg-slate-100 dark:bg-slate-800/80 font-mono text-[var(--text-muted)]"
+                              className="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] bg-slate-100 dark:bg-slate-800/80 text-[var(--text-muted)]"
                             >
                               {site}
                             </span>
@@ -179,14 +177,14 @@ export default function GitHubIncidentTimeline({
                                   key={idx}
                                   className="relative pl-6 text-xs space-y-1"
                                 >
-                                  <div className="absolute left-0 top-1 h-2.5 w-2.5 rounded-full bg-[var(--accent)]" />
+                                  <div className="absolute left-0 top-1 h-2.5 w-2.5 rounded-full bg-[var(--accent-fill)]" />
                                   <div className="flex items-center gap-2">
                                     <span
-                                      className={`text-[10px] font-mono uppercase font-bold px-1.5 py-0.5 rounded ${st.bg} ${st.color}`}
+                                      className={`text-xs font-semibold px-1.5 py-0.5 rounded ${st.bg} ${st.color}`}
                                     >
                                       {st.label}
                                     </span>
-                                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                                    <span className="text-xs text-[var(--text-muted)]">
                                       {formatDateTime(update.time)}
                                     </span>
                                   </div>

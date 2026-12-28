@@ -72,7 +72,7 @@ export default function LiveAutoRefresh({
   return (
     <div className="relative inline-flex items-center gap-1.5" ref={menuRef}>
       {/* Countdown Pill & Trigger */}
-      <div className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm px-2.5 py-1 text-xs font-mono">
+      <div className="inline-flex items-center h-8 rounded-full bg-[var(--surface)] px-2.5 text-xs">
         {/* Circular Progress Ring */}
         <div className="relative flex items-center justify-center mr-2">
           {intervalSec > 0 && !isPaused ? (
@@ -103,12 +103,12 @@ export default function LiveAutoRefresh({
         </div>
 
         {/* Status text */}
-        <span className="text-[11px] font-medium text-[var(--text-muted)] min-w-[55px]">
+        <span className="text-xs font-medium text-[var(--text-muted)] min-w-[74px] tabular-nums">
           {intervalSec === 0
             ? "Manual"
             : isPaused
             ? "Paused"
-            : `${timeLeft}s sync`}
+            : `Next in ${timeLeft}s`}
         </span>
 
         {/* Pause / Resume Button */}
@@ -143,7 +143,7 @@ export default function LiveAutoRefresh({
           triggerRefresh(true);
         }}
         disabled={isRefreshing}
-        className="status-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1.5"
+        className="status-btn-secondary"
         title="Force refresh now"
       >
         <RefreshCw
@@ -155,7 +155,7 @@ export default function LiveAutoRefresh({
       {/* Interval Menu Dropdown */}
       {menuOpen && (
         <div className="absolute right-0 top-full mt-2 w-44 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-          <div className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border)] mb-1">
+          <div className="px-2 py-1 text-xs text-[var(--text-muted)] border-b border-[var(--border)] mb-1">
             Auto-refresh rate
           </div>
           {[
@@ -170,7 +170,7 @@ export default function LiveAutoRefresh({
               onClick={() => handleSelectInterval(opt.value)}
               className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
                 intervalSec === opt.value
-                  ? "bg-[rgba(0,212,170,0.1)] text-[var(--accent)] font-medium"
+                  ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
                   : "text-[var(--text)] hover:bg-slate-100 dark:hover:bg-slate-800"
               }`}
             >

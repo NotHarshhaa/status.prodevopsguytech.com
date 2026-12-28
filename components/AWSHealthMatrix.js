@@ -67,14 +67,13 @@ export default function AWSHealthMatrix({ sites = [] }) {
   return (
     <div className="status-card-static overflow-hidden">
       {/* Header & AWS Filters */}
-      <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--surface-raised)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-[22px] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold flex items-center gap-2">
-            <Server className="h-4 w-4 text-[var(--accent)]" />
-            AWS-Style Service Health & Regional Telemetry Matrix
+          <h2 className="text-base font-semibold flex items-center gap-2">
+            All services
           </h2>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Real-time multi-region health probes, HTTP response codes, and SSL certificate statuses.
+            HTTP, response time and certificate from the latest check. Regions are labels, not probe locations.
           </p>
         </div>
 
@@ -85,7 +84,7 @@ export default function AWSHealthMatrix({ sites = [] }) {
             aria-label="Filter by region"
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-mono text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+            className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
           >
             {REGIONS.map((r) => (
               <option key={r.id} value={r.id}>
@@ -99,7 +98,7 @@ export default function AWSHealthMatrix({ sites = [] }) {
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-mono text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+            className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
           >
             <option value="all">All Statuses</option>
             <option value="operational">Operational</option>
@@ -110,17 +109,17 @@ export default function AWSHealthMatrix({ sites = [] }) {
       </div>
 
       {/* Matrix Table */}
-      <div className="overflow-x-auto status-scrollbar rounded-xl">
-        <table className="w-full text-left text-xs font-mono">
-          <thead className="bg-slate-100/70 dark:bg-slate-900/80 border-b border-[var(--border)] text-[var(--text-muted)] uppercase tracking-wider text-[10px]">
+      <div className="overflow-x-auto rounded-xl">
+        <table className="w-full text-left text-xs ">
+          <thead className="border-b border-[var(--border)] text-[var(--text-muted)] text-xs">
             <tr>
-              <th className="py-3 px-3">Service Name</th>
-              <th className="py-3 px-3">Region / Edge POP</th>
-              <th className="py-3 px-3">Status</th>
-              <th className="py-3 px-3">HTTP</th>
-              <th className="py-3 px-3">Latency</th>
-              <th className="py-3 px-3">SSL</th>
-              <th className="py-3 px-3 text-right">Actions</th>
+              <th className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">Service</th>
+              <th className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">Region</th>
+              <th className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">Status</th>
+              <th className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">HTTP</th>
+              <th className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">Latency</th>
+              <th className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">SSL</th>
+              <th className="py-3.5 px-2 first:pl-[22px] last:pr-[22px] text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
@@ -141,17 +140,17 @@ export default function AWSHealthMatrix({ sites = [] }) {
                     className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"
                   >
                     {/* Service Name */}
-                    <td className="py-3 px-3">
+                    <td className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">
                       <div className="flex items-center gap-2">
                         <span className={`status-dot ${cfg.dot}`} />
                         <div>
                           <Link
                             href={`/site/${item.id}`}
-                            className="font-semibold text-sm hover:text-[var(--accent)] transition-colors block truncate max-w-[200px]"
+                            className="font-semibold text-sm hover:text-[var(--accent)] transition-colors block truncate max-w-[180px]"
                           >
                             {item.name}
                           </Link>
-                          <span className="text-[10px] text-[var(--text-muted)] truncate block max-w-[200px]">
+                          <span className="text-xs text-[var(--text-muted)] truncate block max-w-[180px]">
                             {item.url}
                           </span>
                         </div>
@@ -159,7 +158,7 @@ export default function AWSHealthMatrix({ sites = [] }) {
                     </td>
 
                     {/* Region */}
-                    <td className="py-3 px-3">
+                    <td className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">
                       <div className="flex items-center gap-1.5">
                         <Globe className="h-3.5 w-3.5 text-blue-400 shrink-0" />
                         <span className="text-[var(--text-muted)] truncate max-w-[140px]">
@@ -169,9 +168,9 @@ export default function AWSHealthMatrix({ sites = [] }) {
                     </td>
 
                     {/* Operational State */}
-                    <td className="py-3 px-3">
+                    <td className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                           isOp
                             ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
                             : item.status === "degraded"
@@ -191,9 +190,9 @@ export default function AWSHealthMatrix({ sites = [] }) {
                     </td>
 
                     {/* HTTP Code */}
-                    <td className="py-3 px-3">
+                    <td className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">
                       <span
-                        className={`font-mono font-semibold ${
+                        className={`font-semibold ${
                           item.statusCode >= 200 && item.statusCode < 300
                             ? "text-emerald-700 dark:text-emerald-400"
                             : "text-red-700 dark:text-red-400"
@@ -204,7 +203,7 @@ export default function AWSHealthMatrix({ sites = [] }) {
                     </td>
 
                     {/* Latency + Sparkline */}
-                    <td className="py-3 px-3">
+                    <td className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-[var(--accent)] min-w-[42px]">
                           {item.responseTime ? `${item.responseTime}ms` : "—"}
@@ -219,14 +218,14 @@ export default function AWSHealthMatrix({ sites = [] }) {
                     </td>
 
                     {/* SSL */}
-                    <td className="py-3 px-3">
+                    <td className="py-3.5 px-2 first:pl-[22px] last:pr-[22px]">
                       <div className="flex items-center gap-1.5">
                         {item.ssl?.valid ? (
                           <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                         ) : (
                           <ShieldAlert className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                         )}
-                        <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                        <span className="text-xs text-[var(--text-muted)] whitespace-nowrap">
                           {item.ssl?.isExpired
                             ? "Expired"
                             : item.ssl?.daysRemaining != null
@@ -237,11 +236,11 @@ export default function AWSHealthMatrix({ sites = [] }) {
                     </td>
 
                     {/* Action */}
-                    <td className="py-3 px-3 text-right">
+                    <td className="py-3.5 px-2 first:pl-[22px] last:pr-[22px] text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Link
                           href={`/site/${item.id}`}
-                          className="status-btn-secondary py-1 px-2 text-[11px]"
+                          className="status-btn-secondary"
                           title="Open Console"
                         >
                           Inspect

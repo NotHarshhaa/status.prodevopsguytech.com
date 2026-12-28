@@ -76,7 +76,7 @@ const StatusPulse = ({
           />
         )}
         <span
-          className={`relative inline-flex rounded-full ${sizeClass.dot} ${config.color} ring-2 ring-white/60 dark:ring-slate-900/60 shadow-xs`}
+          className={`relative inline-flex rounded-full ${sizeClass.dot} ${config.color} ring-2 ring-white/60 dark:ring-slate-900/60`}
         />
       </span>
 

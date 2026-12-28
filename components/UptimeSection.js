@@ -16,7 +16,7 @@ const DAY_COLORS = {
   degraded: "bg-amber-400 dark:bg-amber-400",
   outage: "bg-red-500 dark:bg-red-500",
   maintenance: "bg-indigo-500 dark:bg-indigo-500",
-  default: "bg-slate-200 dark:bg-slate-700",
+  default: "bg-[var(--no-data)]",
 };
 
 export default function UptimeSection({
@@ -29,12 +29,12 @@ export default function UptimeSection({
 
   return (
     <section className="status-card-static overflow-hidden">
-      <div className="status-group-header">
-        <h2 className="text-base font-bold">Uptime over the past {days} days</h2>
+      <div className="px-[22px] pt-[22px]">
+        <h2 className="text-base font-semibold">Uptime over the past {days} days</h2>
         <p className="text-xs text-[var(--text-muted)] mt-1">
           Each bar represents one day. Hover for details.
         </p>
-        <div className="flex flex-wrap gap-4 mt-4 text-[11px] font-mono text-[var(--text-muted)]">
+        <div className="flex flex-wrap gap-4 mt-4 text-xs text-[var(--text-muted)]">
           {[
             { label: "Operational", color: DAY_COLORS.operational },
             { label: "Degraded", color: DAY_COLORS.degraded },
@@ -49,7 +49,7 @@ export default function UptimeSection({
           ))}
         </div>
       </div>
-      <div className={`${compact ? "px-4 sm:px-5" : "px-5"} py-1 divide-y divide-[var(--border)]`}>
+      <div className={`px-[22px] py-1 divide-y divide-[var(--border)]`}>
         {sites.map((site, i) => (
           <UptimeRow
             key={site.id}
@@ -91,7 +91,7 @@ function UptimeRow({ site, days, compact, index, siteDailyData }) {
             {site.name}
           </Link>
         </div>
-        <span className={`text-sm font-bold tabular-nums font-mono flex-shrink-0 ${
+        <span className={`text-sm font-semibold tabular-nums flex-shrink-0 ${
           uptime == null
             ? "text-[var(--text-muted)]"
             : uptime >= 99.9
@@ -116,7 +116,7 @@ function UptimeRow({ site, days, compact, index, siteDailyData }) {
         })}
       </div>
       {!compact && (
-        <div className="flex justify-between mt-2 text-[10px] font-mono text-[var(--text-muted)]">
+        <div className="flex justify-between mt-2 text-xs text-[var(--text-muted)]">
           <span>{days} days ago</span>
           <span>Today</span>
         </div>
@@ -139,7 +139,7 @@ export function UptimeSummaryCards({ sites = [], historical = null }) {
   }, [sites, historical]);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+    <div className="grid h-full grid-cols-1 sm:grid-cols-3 gap-4">
       {[
         { label: "Average uptime (90d)", value: formatUptime(stats.avg), accent: true },
         { label: "Services monitored", value: stats.count },
@@ -151,7 +151,7 @@ export function UptimeSummaryCards({ sites = [], historical = null }) {
       ].map((item) => (
         <div key={item.label} className="status-metric-card">
           <p className="status-section-title">{item.label}</p>
-          <p className={`text-3xl font-bold mt-2 tabular-nums font-mono ${
+          <p className={`text-3xl font-semibold mt-2 tabular-nums ${
             item.accent ? "text-emerald-600 dark:text-emerald-400" : ""
           }`}>
             {item.value}
