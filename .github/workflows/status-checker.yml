@@ -6,6 +6,9 @@ on:
     - cron: "0 0,6,12,18 * * *"
   # Run when changes are pushed to the repository
   push:
+    # The job commits to master, so it cannot work from other branches
+    branches:
+      - master
     paths:
       - "scripts/**"
       - "pages/api/**"
