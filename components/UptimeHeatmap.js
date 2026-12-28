@@ -1,6 +1,4 @@
 import React, { useMemo } from "react";
-import { motion } from "framer-motion";
-import { CalendarDays, TrendingUp } from "lucide-react";
 import {
   generateUptimeHistory,
   getUptimePercent,
@@ -13,11 +11,11 @@ const DAYS_TO_SHOW = 90;
 
 // Use inline style colors to avoid Tailwind generating 1k+ class combinations at runtime
 const STATUS_COLORS = {
-  operational: { light: "#22c55e", dark: "#4ade80" },
-  degraded: { light: "#facc15", dark: "#fde047" },
-  outage: { light: "#ef4444", dark: "#f87171" },
-  maintenance: { light: "#3b82f6", dark: "#60a5fa" },
-  default: { light: "#e5e7eb", dark: "#374151" },
+  operational: { light: "#34c759", dark: "#30d158" },
+  degraded: { light: "#ff9f0a", dark: "#ff9f0a" },
+  outage: { light: "#ff3b30", dark: "#ff453a" },
+  maintenance: { light: "#0a84ff", dark: "#0a84ff" },
+  default: { light: "#e5e5ea", dark: "#3a3a3c" },
 };
 
 // Pure CSS square — NO framer-motion, NO JS hover listener
@@ -59,45 +57,24 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDarkMode = false }) =>
   if (!sites.length) return null;
 
   return (
-    <motion.div
-      className="glass-card rounded-2xl p-4 sm:p-6 mb-4 sm:mb-6"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.1 }}
-      // Hint the browser this element is composited independently
-      style={{ willChange: "transform" }}
+    <div
+      className="status-card-static p-[22px]"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4 sm:mb-5">
-        <div className="flex items-center">
-          <div className="bg-indigo-100/80 dark:bg-indigo-900/20 p-2 rounded-xl mr-3 border border-indigo-200/50 dark:border-indigo-700/30">
-            <CalendarDays className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
-              90-Day Uptime History
-            </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Daily status for all monitored sites
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 bg-green-50 dark:bg-green-900/20 px-3 py-1.5 rounded-full border border-green-200/50 dark:border-green-700/30">
-          <TrendingUp className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
-          <span className="text-sm font-semibold text-green-700 dark:text-green-400">
-            {overallUptime == null ? "No data" : `${formatUptime(overallUptime)} Uptime`}
-          </span>
-        </div>
+      <div className="flex items-baseline justify-between gap-4 mb-3">
+        <h3 className="text-base font-semibold">All services</h3>
+        <span className="text-sm font-semibold text-green-600 dark:text-green-400">
+          {overallUptime == null ? "No data" : `${formatUptime(overallUptime)} uptime`}
+        </span>
       </div>
 
       {/* Legend — plain divs, no motion */}
       <div className="flex flex-wrap items-center gap-3 mb-4 text-xs text-gray-500 dark:text-gray-400">
         {[
           { label: "Operational", color: "bg-green-500 dark:bg-green-400" },
-          { label: "Degraded", color: "bg-yellow-400 dark:bg-yellow-300" },
-          { label: "Outage", color: "bg-red-500 dark:bg-red-400" },
+          { label: "Degraded", color: "bg-amber-500" },
+          { label: "Outage", color: "bg-red-500" },
           { label: "Maintenance", color: "bg-blue-500 dark:bg-blue-400" },
-          { label: "No Data", color: "bg-gray-200 dark:bg-gray-700" },
+          { label: "No data", color: "bg-[var(--no-data)]" },
         ].map(({ label, color }) => (
           <div key={label} className="flex items-center gap-1.5">
             <div className={`h-3 w-3 rounded-sm ${color}`} />
@@ -114,9 +91,9 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDarkMode = false }) =>
               return (
                 <div key={site.id} className="flex items-center gap-2">
                   {/* Site label */}
-                  <div className="w-28 sm:w-36 flex-shrink-0 text-right">
-                    <span className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-400 truncate block">
-                      {site.name.split(" ").slice(0, 2).join(" ")}
+                  <div className="w-28 sm:w-36 flex-shrink-0 text-left">
+                    <span className="text-xs text-gray-600 dark:text-gray-400 truncate block">
+                      {site.name}
                     </span>
                   </div>
 
@@ -133,7 +110,7 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDarkMode = false }) =>
 
                   {/* Uptime % */}
                   <div className="w-12 flex-shrink-0 text-right">
-                    <span className="text-[10px] sm:text-xs font-semibold text-gray-700 dark:text-gray-300">
+                    <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
                       {formatUptime(getUptimePercent(site.history))}
                     </span>
                   </div>
@@ -145,7 +122,7 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDarkMode = false }) =>
           {/* Date axis */}
           <div className="flex items-center gap-2 mt-2">
             <div className="w-28 sm:w-36 flex-shrink-0" />
-            <div className="flex-1 flex justify-between text-[9px] text-[var(--text-muted)]">
+            <div className="flex-1 flex justify-between text-xs text-[var(--text-muted)]">
               <span>90 days ago</span>
               <span>60 days ago</span>
               <span>30 days ago</span>
@@ -155,7 +132,7 @@ const UptimeHeatmap = ({ sites = [], historical = null, isDarkMode = false }) =>
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

@@ -93,13 +93,13 @@ const RealTimeStatusChart = ({
         label: "Response Time (ms)",
         data,
         fill: true,
-        backgroundColor: "rgba(59, 130, 246, 0.1)",
-        borderColor: "rgba(59, 130, 246, 1)",
+        backgroundColor: "rgba(0, 113, 227, 0.1)",
+        borderColor: "rgba(0, 113, 227, 1)",
         borderWidth: 2,
-        pointBackgroundColor: "rgba(59, 130, 246, 1)",
+        pointBackgroundColor: "rgba(0, 113, 227, 1)",
         pointBorderColor: "#fff",
         pointHoverBackgroundColor: "#fff",
-        pointHoverBorderColor: "rgba(59, 130, 246, 1)",
+        pointHoverBorderColor: "rgba(0, 113, 227, 1)",
         pointRadius: 3,
         pointHoverRadius: 5,
         tension: 0.4,
@@ -179,22 +179,22 @@ const RealTimeStatusChart = ({
   };
 
   const tabClass = (active) =>
-    `px-3 py-1 text-xs font-medium rounded-md border transition-colors ${
+    `seg-item ${
       active
-        ? "bg-[#0969da] text-white border-[#0969da] dark:bg-[#238636] dark:border-[#238636]"
-        : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:bg-[var(--page-bg)]"
+        ? "seg-item-active"
+        : ""
     }`;
 
   return (
     <div className={embedded ? className : `status-card p-4 sm:p-5 ${className}`}>
       {!embedded && (
         <div className="flex items-center gap-2 mb-4">
-          <Activity className="h-4 w-4 text-[#0969da] dark:text-[#58a6ff]" />
+          <Activity className="h-4 w-4 text-[var(--accent)]" />
           <h3 className="text-base font-semibold truncate">{siteName} Performance</h3>
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="seg mb-4 max-w-full overflow-x-auto">
         {RANGES.map((range) => (
           <button
             key={range.value}
@@ -223,7 +223,7 @@ const RealTimeStatusChart = ({
             {
               label: "Avg",
               value: Math.round(values.reduce((a, b) => a + b, 0) / values.length),
-              color: "text-[#0969da] dark:text-[#58a6ff]",
+              color: "text-[var(--accent)]",
             },
             {
               label: "Min",
@@ -238,13 +238,13 @@ const RealTimeStatusChart = ({
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded-md border border-[var(--border)] bg-[var(--page-bg)] p-2"
+              className="rounded-xl bg-[var(--surface-raised)] p-3"
             >
-              <div className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
+              <div className="text-xs text-[var(--text-muted)]">
                 {stat.label}
               </div>
               <div className={`text-base font-semibold tabular-nums ${stat.color}`}>
-                {stat.value}ms
+                {stat.value} ms
               </div>
             </div>
           ))}

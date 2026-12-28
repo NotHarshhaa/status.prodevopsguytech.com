@@ -126,7 +126,7 @@ export default function SubscribeModal({ isOpen, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
         onClick={handleClose}
         aria-hidden="true"
       />
@@ -146,11 +146,11 @@ export default function SubscribeModal({ isOpen, onClose }) {
         </button>
 
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 rounded-xl bg-[rgba(0,212,170,0.12)] text-[var(--accent)]">
+          <div className="p-2.5 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
             <Bell className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-lg font-bold">Status Alerts & Webhooks</h3>
+            <h3 className="text-lg font-semibold">Status Alerts & Webhooks</h3>
             <p className="text-xs text-[var(--text-muted)]">
               Get notified immediately whenever an outage or maintenance window occurs.
             </p>
@@ -185,7 +185,7 @@ export default function SubscribeModal({ isOpen, onClose }) {
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                <span className="text-[11px] truncate">{tab.label}</span>
+                <span className="text-xs truncate">{tab.label}</span>
               </button>
             );
           })}
@@ -195,7 +195,7 @@ export default function SubscribeModal({ isOpen, onClose }) {
         {activeTab === "email" && (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+              <label className="block text-xs text-[var(--text-muted)] mb-1.5">
                 Email Address
               </label>
               <input
@@ -207,18 +207,18 @@ export default function SubscribeModal({ isOpen, onClose }) {
                 required
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
               />
-              <span className="text-[11px] text-[var(--text-muted)] mt-1 block">
+              <span className="text-xs text-[var(--text-muted)] mt-1 block">
                 We only send notices when services go down or recover. No marketing spam.
               </span>
             </div>
 
-            {errorMsg && <p className="text-xs text-red-500 font-mono">{errorMsg}</p>}
-            {successMsg && <p className="text-xs text-emerald-600 dark:text-emerald-400 font-mono">{successMsg}</p>}
+            {errorMsg && <p className="text-xs text-red-500 ">{errorMsg}</p>}
+            {successMsg && <p className="text-xs text-emerald-600 dark:text-emerald-400 ">{successMsg}</p>}
 
             <button
               type="submit"
               disabled={status === "loading"}
-              className="status-btn-primary w-full py-2.5 text-xs font-semibold justify-center"
+              className="status-btn-primary w-full justify-center"
             >
               {status === "loading" ? "Subscribing..." : "Subscribe to Email Alerts"}
             </button>
@@ -230,10 +230,10 @@ export default function SubscribeModal({ isOpen, onClose }) {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                <label className="text-xs text-[var(--text-muted)]">
                   {activeTab.toUpperCase()} Webhook URL
                 </label>
-                <span className="text-[10px] text-[var(--text-muted)]">HTTPS only</span>
+                <span className="text-xs text-[var(--text-muted)]">HTTPS only</span>
               </div>
               <input
                 type="url"
@@ -248,9 +248,9 @@ export default function SubscribeModal({ isOpen, onClose }) {
                     : "https://your-api.com/webhooks/status"
                 }
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-sm font-mono text-[var(--text)] focus:outline-none focus:border-[var(--accent)] text-xs"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--accent)] text-xs"
               />
-              <span className="text-[11px] text-[var(--text-muted)] mt-1.5 block">
+              <span className="text-xs text-[var(--text-muted)] mt-1.5 block">
                 {activeTab === "discord"
                   ? "Paste your Discord Channel incoming webhook URL to receive rich embeds."
                   : activeTab === "slack"
@@ -259,22 +259,22 @@ export default function SubscribeModal({ isOpen, onClose }) {
               </span>
             </div>
 
-            {errorMsg && <p className="text-xs text-red-500 font-mono">{errorMsg}</p>}
-            {successMsg && <p className="text-xs text-emerald-600 dark:text-emerald-400 font-mono">{successMsg}</p>}
+            {errorMsg && <p className="text-xs text-red-500 ">{errorMsg}</p>}
+            {successMsg && <p className="text-xs text-emerald-600 dark:text-emerald-400 ">{successMsg}</p>}
 
             <div className="flex items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={handleTestWebhook}
                 disabled={testingStatus === "loading" || !webhookUrl}
-                className="status-btn-secondary flex-1 py-2 text-xs justify-center"
+                className="status-btn-secondary flex-1 justify-center"
               >
                 {testingStatus === "loading" ? "Dispatching..." : "Send Test Alert"}
               </button>
               <button
                 type="submit"
                 disabled={status === "loading" || !webhookUrl}
-                className="status-btn-primary flex-1 py-2 text-xs justify-center font-semibold"
+                className="status-btn-primary flex-1 justify-center"
               >
                 {status === "loading" ? "Saving..." : "Save Webhook"}
               </button>
@@ -288,7 +288,7 @@ export default function SubscribeModal({ isOpen, onClose }) {
             <p className="text-xs text-[var(--text-muted)]">
               Integrate with your existing RSS reader, Zapier, Feedly, or internal monitoring systems:
             </p>
-            <div className="p-3 rounded-xl border border-slate-200 dark:border-[var(--border)] bg-slate-100 dark:bg-slate-950/40 flex items-center justify-between gap-3 font-mono text-xs">
+            <div className="p-3 rounded-xl border border-slate-200 dark:border-[var(--border)] bg-slate-100 dark:bg-slate-950/40 flex items-center justify-between gap-3 text-xs">
               <span className="truncate text-slate-700 dark:text-slate-300">
                 {typeof window !== "undefined"
                   ? `${window.location.origin}/api/feed`
@@ -297,7 +297,7 @@ export default function SubscribeModal({ isOpen, onClose }) {
               <button
                 type="button"
                 onClick={handleCopyRss}
-                className="status-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1 shrink-0"
+                className="status-btn-secondary shrink-0"
               >
                 {rssCopied ? (
                   <>

@@ -1,26 +1,12 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  ExternalLink,
-  ChevronRight,
-  ChevronDown,
-  ShieldCheck,
-  Zap,
-  Server,
-  Terminal,
-  Activity,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
-} from "lucide-react";
-import StatusPulse from "./StatusPulse";
+import { ChevronDown, ExternalLink } from "lucide-react";
+import SiteIcon from "./SiteIcon";
 import LatencySparkline from "./LatencySparkline";
+import { PageSection } from "./PageToolbar";
 import {
   COMPONENT_STATUS,
   groupSites,
-  getOverallStatus,
-  OVERALL_STATUS,
   generateUptimeHistory,
   getUptimePercent,
   formatUptime,
@@ -29,405 +15,237 @@ import {
 import { estimateTiming } from "../lib/utils/telemetry";
 
 const DAY_COLORS = {
-  operational: "bg-emerald-500 hover:bg-emerald-400",
-  degraded: "bg-amber-400 hover:bg-amber-300",
-  outage: "bg-red-500 hover:bg-red-400",
-  maintenance: "bg-indigo-500 hover:bg-indigo-400",
-  default: "bg-slate-300 dark:bg-slate-700",
+  operational: "bg-emerald-500",
+  degraded: "bg-amber-500",
+  outage: "bg-red-500",
+  maintenance: "bg-blue-500",
+  default: "bg-[var(--no-data)]",
 };
 
-export default function ComponentStatusList({
-  sites = [],
-  historical = null,
-}) {
-  const groups = groupSites(sites).map((group) => {
-    const sortedSites = [...group.sites].sort((a, b) => {
-      const rank = (s) =>
-        s.status === "operational" ? 1 : s.status === "degraded" ? 0 : -1;
-      return rank(a) - rank(b);
-    });
+const SEVERITY = { outage: 0, degraded: 1, maintenance: 2 };
 
-    return {
-      ...group,
-      sites: sortedSites,
-      groupStatus: getOverallStatus(sortedSites),
-    };
-  });
-
+export default function ComponentStatusList({ sites = [], historical = null }) {
   if (!sites.length) {
     return (
       <div className="status-card-static p-10 text-center text-sm text-[var(--text-muted)]">
-        No services to display.
+        No services match this filter.
       </div>
     );
   }
 
+  const groups = groupSites(sites).map((group) => ({
+    ...group,
+    // Services with problems come first
+    sites: [...group.sites].sort(
+      (a, b) => (SEVERITY[a.status] ?? 3) - (SEVERITY[b.status] ?? 3),
+    ),
+  }));
+
   return (
     <div className="space-y-6">
       {groups.map((group) => (
-        <section
-          key={group.id}
-          className="status-card-static overflow-hidden border border-[var(--border)] shadow-sm"
-        >
-          {/* GitHub / Statuspage Group Header with Rollup Status */}
-          <div className="px-5 py-3.5 bg-[var(--surface-raised)] border-b border-[var(--border)] flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold tracking-tight text-[var(--text)]">
-                  {group.name}
-                </h2>
-                <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                  ({group.sites.length} service{group.sites.length === 1 ? "" : "s"})
-                </span>
-              </div>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5 hidden sm:block">
-                {group.description}
-              </p>
-            </div>
-
-            {/* Group Status Rollup Badge */}
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium border ${
-                OVERALL_STATUS[group.groupStatus].badge
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  COMPONENT_STATUS[group.groupStatus].dot
-                } ${group.groupStatus === "operational" ? "" : "animate-pulse"
-                }`}
-              />
-              {COMPONENT_STATUS[group.groupStatus].label}
-            </span>
-          </div>
-
-          {/* Component Rows */}
-          <div className="divide-y divide-[var(--border)]">
-            {group.sites.map((site, i) => (
-              <GitHubStyleComponentRow
-                key={site.id}
-                site={site}
-                index={i}
-                historical={historical}
-              />
-            ))}
-          </div>
-        </section>
+        <PageSection key={group.id} title={group.name} count={group.sites.length}>
+          <ServiceGroup sites={group.sites} historical={historical} />
+        </PageSection>
       ))}
     </div>
   );
 }
 
-/**
- * GitHub & Atlassian Statuspage Style Component Row
- * Features: Name, Status Badge, Continuous 90-Day Tick Bars, and Expandable Diagnostics.
- */
-function GitHubStyleComponentRow({ site, index, historical }) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const cfg = COMPONENT_STATUS[site.status] || COMPONENT_STATUS.unknown;
-  const hasIssue = site.status !== "operational";
+/** Cards fill rows of three; a group that would leave one card alone becomes a list */
+function ServiceGroup({ sites, historical }) {
+  const remainder = sites.length % 3;
 
-  // Generate 90-day availability history with precomputed tooltips
-  const history = useMemo(() => {
-    const raw = generateUptimeHistory(
-      site.id,
-      site.status,
-      90,
-      historical?.daily?.[site.id]
+  if (remainder === 1) {
+    return (
+      <div className={`status-card-static grid grid-cols-1 gap-x-11 px-[22px] sm:px-6 ${sites.length > 1 ? "lg:grid-cols-2" : ""}`}>
+        {sites.map((site) => (
+          <Service key={site.id} site={site} historical={historical} variant="row" />
+        ))}
+      </div>
     );
-
-    return raw.map((day) => ({
-      ...day,
-      tooltip: describeDay(day),
-      colorClass: DAY_COLORS[day.status] || DAY_COLORS.default,
-    }));
-  }, [site.id, site.status, historical]);
-
-  const uptime = getUptimePercent(history);
-
-  const timing = site.timing || estimateTiming(site.responseTime);
-  const phase = (ms) => (ms != null ? `${ms}ms` : "—");
-
-  const ssl = site.ssl || null;
+  }
 
   return (
-    <div
-      id={`site-${site.id}`}
-      className={`px-5 py-4 transition-colors ${
-        site.status === "outage"
-          ? "bg-red-50/40 dark:bg-red-950/20"
-          : hasIssue
-          ? "bg-amber-50/40 dark:bg-amber-950/20"
-          : "hover:bg-slate-50/40 dark:hover:bg-slate-900/30"
-      }`}
-    >
-      {/* Top Header: Name, Sparkline & Status Badge */}
-      <div className="flex items-center justify-between gap-3 mb-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <StatusPulse status={site.status} size="small" />
-          <div className="min-w-0">
-            <Link
-              href={`/site/${site.id}`}
-              className="text-sm font-semibold hover:text-[var(--accent)] transition-colors truncate block group"
-            >
-              {site.name}
-              <ChevronRight className="inline h-3.5 w-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all ml-0.5" />
-            </Link>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 shrink-0">
-          {/* Micro Latency Sparkline */}
-          <div className="hidden md:inline-flex items-center gap-2 mr-1">
-            <span className="text-[11px] font-mono text-[var(--text-muted)]">
-              {site.responseTime != null ? `${site.responseTime}ms` : "—"}
-            </span>
-            <LatencySparkline
-              data={site.latencyHistory}
-              status={site.status}
-              width={75}
-              height={18}
-            />
-          </div>
-
-          {/* Status Badge */}
-          <span
-            className={`status-badge border text-[11px] font-mono ${cfg.text} ${
-              site.status === "outage"
-                ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800"
-                : hasIssue
-                ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800"
-                : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800"
-            }`}
-          >
-            {site.statusText || cfg.label}
-          </span>
-
-          {/* Quick External Link */}
-          <a
-            href={site.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
-            aria-label={`Visit ${site.name}`}
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-
-          {/* Accordion Toggle */}
-          <button
-            type="button"
-            onClick={() => setIsExpanded(!isExpanded)}
-            className={`p-1 rounded text-[var(--text-muted)] hover:text-[var(--text)] transition-transform ${
-              isExpanded ? "rotate-180 bg-slate-200/50 dark:bg-slate-800" : ""
-            }`}
-            title="Toggle diagnostics"
-            aria-expanded={isExpanded}
-            aria-label="Toggle diagnostics"
-          >
-            <ChevronDown className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* GitHub Status Iconic 90-Day Continuous Availability Bar */}
-      <div className="mt-2">
-        <div className="flex gap-[2px] rounded overflow-hidden h-7 sm:h-8 p-0.5 bg-slate-100 dark:bg-slate-900/60 border border-[var(--border)]">
-          {history.map((day, i) => (
-            <div
-              key={i}
-              className={`flex-1 rounded-[1px] cursor-pointer hover:opacity-80 ${day.colorClass}`}
-              title={day.tooltip}
-            />
-          ))}
-        </div>
-
-        {/* 90-day legend row */}
-        <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] mt-1.5 px-0.5">
-          <span>90 days ago</span>
-          <span className="flex items-center gap-1.5">
-            <span>Today</span>
-            <span>•</span>
-            <span
-              className={`font-bold ${
-                uptime == null
-                  ? ""
-                  : uptime >= 99.9
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : uptime >= 99
-                  ? "text-amber-600 dark:text-amber-400"
-                  : "text-red-600 dark:text-red-400"
-              }`}
-            >
-              {uptime == null ? "No data" : `${formatUptime(uptime)} uptime`}
-            </span>
-          </span>
-        </div>
-      </div>
-
-      {/* Expandable Diagnostic Console & Waterfall */}
-      <AnimatePresence>
-        {isExpanded && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden border-t border-[var(--border)] pt-4 mt-3 space-y-3"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {/* Synthetic Network Waterfall */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-[var(--border)]">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-[var(--text-muted)] flex items-center gap-1.5">
-                    <Zap className="h-3 w-3 text-amber-500 dark:text-amber-400" />
-                    Network Waterfall (est.)
-                  </span>
-                  <span className="text-xs font-mono font-bold text-teal-600 dark:text-[var(--accent)]">
-                    {site.responseTime != null ? `${site.responseTime}ms` : "N/A"}
-                  </span>
-                </div>
-                <div className="space-y-1 font-mono text-[11px]">
-                  <div className="flex justify-between text-slate-500 dark:text-[var(--text-muted)]">
-                    <span>DNS Lookup:</span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{phase(timing?.dns)}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-500 dark:text-[var(--text-muted)]">
-                    <span>TCP Connect:</span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{phase(timing?.tcp)}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-500 dark:text-[var(--text-muted)]">
-                    <span>TLS Handshake:</span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{phase(timing?.tls)}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-500 dark:text-[var(--text-muted)]">
-                    <span>TTFB (Server Process):</span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{phase(timing?.ttfb)}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* TLS/SSL Certificate Details */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-[var(--border)]">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-[var(--text-muted)] flex items-center gap-1.5">
-                    <ShieldCheck className="h-3 w-3 text-emerald-500 dark:text-emerald-400" />
-                    TLS Certificate
-                  </span>
-                  <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                      !ssl?.valid || ssl.isExpiringSoon
-                        ? "bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-500/30"
-                        : "bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
-                    }`}
-                  >
-                    {ssl?.isExpired
-                      ? "Expired"
-                      : ssl?.daysRemaining != null
-                      ? `${ssl.daysRemaining} days left`
-                      : "Unknown"}
-                  </span>
-                </div>
-                <div className="space-y-1 font-mono text-[11px] text-slate-500 dark:text-[var(--text-muted)]">
-                  <div className="truncate">
-                    <span>Issuer: </span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{ssl?.issuer || "Unknown"}</span>
-                  </div>
-                  <div className="truncate">
-                    <span>Domain: </span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{ssl?.subject || site.url.replace(/^https?:\/\//, "")}</span>
-                  </div>
-                  <div>
-                    <span>Expires: </span>
-                    <span className="text-slate-800 dark:text-slate-200 font-medium">{ssl?.validTo ? ssl.validTo.slice(0, 10) : "Unknown"}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Endpoint & Console Quick Actions */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-[var(--border)] flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-[var(--text-muted)] flex items-center gap-1.5">
-                      <Server className="h-3 w-3 text-blue-500 dark:text-blue-400" />
-                      Probe Specs
-                    </span>
-                    <span className={`text-xs font-mono font-bold ${hasIssue ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
-                      {site.statusCode ? `HTTP ${site.statusCode}` : "No response"}
-                    </span>
-                  </div>
-                  <p className="font-mono text-[11px] text-slate-500 dark:text-[var(--text-muted)] truncate">
-                    Target Route: <span className="text-slate-800 dark:text-slate-200 font-medium">{site.workingEndpoint || "/"}</span>
-                  </p>
-                  <p className="font-mono text-[11px] text-slate-500 dark:text-[var(--text-muted)] truncate mt-1">
-                    Origin: <span className="text-slate-800 dark:text-slate-200 font-medium">{site.url}</span>
-                  </p>
-                </div>
-
-                <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-800 mt-2">
-                  <Link
-                    href={`/site/${site.id}`}
-                    className="text-xs text-teal-600 dark:text-[var(--accent)] hover:underline inline-flex items-center gap-1 font-mono font-medium"
-                  >
-                    <Terminal className="h-3 w-3" />
-                    Open Diagnostics Console →
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-6">
+      {sites.map((site, i) => (
+        <Service
+          key={site.id}
+          site={site}
+          historical={historical}
+          className={remainder === 2 && i < 2 ? "lg:col-span-3" : "lg:col-span-2"}
+        />
+      ))}
     </div>
   );
 }
 
-export function StatusSummaryBar({ sites = [] }) {
-  const overall = getOverallStatus(sites);
-  const cfg = OVERALL_STATUS[overall] || OVERALL_STATUS.operational;
-  const operational = sites.filter((s) => s.status === "operational").length;
-  const issues = sites.filter((s) => s.status !== "operational");
-  const uptimePct = sites.length
-    ? Math.round((operational / sites.length) * 100)
-    : 100;
+function Service({ site, historical, variant = "card", className = "" }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const cfg = COMPONENT_STATUS[site.status] || COMPONENT_STATUS.unknown;
+  const history = useMemo(
+    () => generateUptimeHistory(site.id, site.status, 90, historical?.daily?.[site.id]),
+    [site.id, site.status, historical],
+  );
+  const uptime = getUptimePercent(history);
+
+  const latency = (
+    <span className={`whitespace-nowrap font-semibold tabular-nums ${cfg.text}`}>
+      {site.responseTime != null ? `${site.responseTime} ms` : cfg.label}
+    </span>
+  );
+  const name = (
+    <h3 className="font-semibold tracking-[-0.02em]">
+      <Link href={`/site/${site.id}`} className="hover:text-[var(--accent)]">
+        {site.name}
+      </Link>
+    </h3>
+  );
+  const meta = (
+    <p className="flex items-center gap-2 whitespace-nowrap text-xs text-[var(--text-muted)]">
+      <span className={`h-2 w-2 shrink-0 rounded-full ${cfg.dot}`} />
+      <span>
+        {site.statusText || cfg.label} · {uptime == null ? "No data" : `${formatUptime(uptime)} uptime`}
+      </span>
+    </p>
+  );
+  const actions = (
+    <div className="-ml-2 flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="icon-btn h-8 w-8"
+        aria-expanded={isExpanded}
+        aria-label={`${isExpanded ? "Hide" : "Show"} diagnostics for ${site.name}`}
+        title={isExpanded ? "Hide diagnostics" : "Show diagnostics"}
+      >
+        <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+      </button>
+      <Link href={`/site/${site.id}`} className="status-btn-secondary" aria-label={`Details for ${site.name}`}>
+        Details
+      </Link>
+    </div>
+  );
+
+  if (variant === "row") {
+    return (
+      <article id={`site-${site.id}`} className="service-row flex min-w-0 gap-4 py-6">
+        <SiteIcon site={site} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 text-base">
+              {name}
+              <p className="text-sm text-[var(--text-muted)]">{site.description}</p>
+            </div>
+            <div className="text-base">{latency}</div>
+          </div>
+          <UptimeBars history={history} className="mt-4" />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            {meta}
+            {actions}
+          </div>
+          {isExpanded && <Diagnostics site={site} />}
+        </div>
+      </article>
+    );
+  }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-      <div className="status-metric-card sm:col-span-1">
-        <div className="flex items-center gap-3">
-          <StatusPulse status={overall} size="medium" />
-          <div>
-            <p className="text-sm font-bold">{cfg.label}</p>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              {cfg.description}
-            </p>
-          </div>
+    <article id={`site-${site.id}`} className={`status-card-static min-w-0 p-[22px] ${className}`}>
+      <div className="flex items-start justify-between gap-3">
+        <SiteIcon site={site} />
+        <div className={`leading-none tracking-[-0.03em] ${site.responseTime != null ? "text-[32px]" : "text-xl"}`}>
+          {latency}
         </div>
       </div>
-
-      <div className="status-metric-card text-center">
-        <p className="status-section-title">Operational</p>
-        <p className="text-3xl font-bold tabular-nums mt-1 text-emerald-600 dark:text-emerald-400 font-mono">
-          {operational}
-          <span className="text-lg text-[var(--text-muted)] font-normal">
-            /{sites.length}
-          </span>
-        </p>
+      <div className="mt-5 text-[21px] leading-tight">{name}</div>
+      <p className="mt-1.5 line-clamp-2 text-sm text-[var(--text-muted)] sm:min-h-[42px]">
+        {site.description}
+      </p>
+      <UptimeBars history={history} className="mt-5" />
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {meta}
+        {actions}
       </div>
+      {isExpanded && <Diagnostics site={site} />}
+    </article>
+  );
+}
 
-      <div className="status-metric-card text-center">
-        <p className="status-section-title">Health Score</p>
-        <p
-          className={`text-3xl font-bold tabular-nums mt-1 font-mono ${
-            uptimePct === 100
-              ? "text-emerald-600 dark:text-emerald-400"
-              : uptimePct >= 90
-              ? "text-amber-600 dark:text-amber-400"
-              : "text-red-600 dark:text-red-400"
-          }`}
-        >
-          {uptimePct}%
-        </p>
+function UptimeBars({ history, className = "" }) {
+  return (
+    <div className={className}>
+      <div className="flex h-7 gap-px">
+        {history.map((day) => (
+          <div
+            key={day.dateKey}
+            className={`min-w-0 flex-1 rounded-[1.5px] hover:opacity-60 ${DAY_COLORS[day.status] || DAY_COLORS.default}`}
+            title={describeDay(day)}
+          />
+        ))}
+      </div>
+      <div className="mt-1.5 flex justify-between text-[12px] text-[var(--text-muted)]">
+        <span>90 days ago</span>
+        <span>Today</span>
+      </div>
+    </div>
+  );
+}
+
+function Diagnostics({ site }) {
+  const timing = site.timing || estimateTiming(site.responseTime);
+  const phase = (ms) => (ms != null ? `${ms} ms` : "—");
+  const ssl = site.ssl;
+
+  const groups = [
+    {
+      title: "Response (phases are estimates)",
+      rows: [
+        ["DNS lookup", phase(timing?.dns)],
+        ["TCP connect", phase(timing?.tcp)],
+        ["TLS handshake", phase(timing?.tls)],
+        ["First byte", phase(timing?.ttfb)],
+      ],
+    },
+    {
+      title: "TLS certificate",
+      rows: [
+        ["Issuer", ssl?.issuer || "Unknown"],
+        ["Domain", ssl?.subject || site.url.replace(/^https?:\/\//, "")],
+        ["Expires", ssl?.validTo ? ssl.validTo.slice(0, 10) : "Unknown"],
+        ["Days left", ssl?.isExpired ? "Expired" : ssl?.daysRemaining ?? "Unknown"],
+      ],
+    },
+    {
+      title: "Last check",
+      rows: [
+        ["HTTP", site.statusCode || "No response"],
+        ["Path", site.workingEndpoint || "/"],
+      ],
+    },
+  ];
+
+  return (
+    <div className="mt-5 space-y-5 border-t border-[var(--border)] pt-5 text-xs">
+      {groups.map((group) => (
+        <div key={group.title}>
+          <p className="mb-1.5 font-semibold">{group.title}</p>
+          <dl className="space-y-1">
+            {group.rows.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4">
+                <dt className="text-[var(--text-muted)]">{label}</dt>
+                <dd className="truncate tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+      <div className="flex items-center justify-between gap-3">
+        <LatencySparkline data={site.latencyHistory} status={site.status} width={110} height={24} />
+        <a href={site.url} target="_blank" rel="noopener noreferrer" className="status-link inline-flex items-center gap-1">
+          Visit site
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
       </div>
     </div>
   );

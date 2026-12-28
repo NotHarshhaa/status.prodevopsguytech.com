@@ -2,27 +2,32 @@ import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import axios from "axios";
-import { motion } from "framer-motion";
-import { ArrowLeft, ExternalLink, Activity, Clock, Gauge, ShieldCheck, Copy, Check, Zap } from "lucide-react";
-import StatusLayout from "../../components/StatusLayout";
+import { ChevronLeft } from "lucide-react";
+import StatusLayout, { PageHeadline } from "../../components/StatusLayout";
 import UptimeSection from "../../components/UptimeSection";
 import RealTimeStatusChart from "../../components/RealTimeStatusChart";
 import HistoricalChart from "../../components/HistoricalChart";
 import TerminalPanel, { buildSiteTerminalLines } from "../../components/TerminalPanel";
-import StatusRing from "../../components/StatusRing";
+import SiteIcon from "../../components/SiteIcon";
 import CommandPalette from "../../components/CommandPalette";
 import BadgeStudioModal from "../../components/BadgeStudioModal";
 import SLAExportModal from "../../components/SLAExportModal";
-import LatencySparkline from "../../components/LatencySparkline";
 import {
   COMPONENT_STATUS,
   getSiteUptime,
   formatUptime,
   formatRelativeTime,
 } from "../../lib/statusTheme";
-import { PageLoader } from "../../components/PageToolbar";
+import { PageLoader, PageSection } from "../../components/PageToolbar";
 import { getInitialStatusProps } from "../../lib/initialStatus";
 import sitesConfig from "../../lib/sitesConfig";
+
+// Number colour on the black card
+const SHOWCASE_TEXT = {
+  operational: "text-[#7ad93f]",
+  degraded: "text-[#ffb340]",
+  outage: "text-[#ff6961]",
+};
 
 export default function SiteDetail({ isDarkMode = false, onThemeToggle, initialData = null }) {
   const router = useRouter();
@@ -84,6 +89,19 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle, initialD
     [site, uptime90],
   );
 
+  const copyBadge = async () => {
+    const base = "https://status.prodevopsguytech.com";
+    try {
+      await navigator.clipboard.writeText(
+        `[![Status](${base}/api/badge/${site.id}.svg)](${base}/site/${site.id})`,
+      );
+      setBadgeCopied(true);
+      setTimeout(() => setBadgeCopied(false), 2500);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+
   const statusCfg = site
     ? COMPONENT_STATUS[site.status] || COMPONENT_STATUS.unknown
     : null;
@@ -131,151 +149,119 @@ export default function SiteDetail({ isDarkMode = false, onThemeToggle, initialD
         onOpenBadgeStudio={() => setBadgeStudioOpen(true)}
         onOpenSLAExport={() => setSLAExportOpen(true)}
       >
-      <div className="status-container-wide">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm status-link mb-6 font-mono"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          cd ..
-        </Link>
+        <div className="status-container-wide pt-5">
+          <Link href="/" className="status-link inline-flex items-center gap-0.5 text-sm">
+            <ChevronLeft className="h-4 w-4" />
+            All services
+          </Link>
+        </div>
 
         {loading ? (
-          <PageLoader message="Loading service details..." />
-        ) : error && !site ? (
-          <div className="terminal-panel">
-            <div className="terminal-body">
-              <span className="terminal-error">Error: {error}</span>
-            </div>
+          <PageLoader message="Checking this service" />
+        ) : !site ? (
+          <div className="status-container-wide pt-8">
+            <p role="alert" className="status-card-static p-10 text-center text-sm text-[var(--text-muted)]">
+              {error || "This service has no status yet."}
+            </p>
           </div>
-        ) : site ? (
-          <motion.div
-            className="space-y-8"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            {/* Terminal header + status ring */}
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-6 items-start">
-              <TerminalPanel
-                key={site.id}
-                title={`${site.id}-diagnostics.sh`}
-                lines={terminalLines}
-              />
+        ) : (
+          <>
+            <PageHeadline
+              title={site.name}
+              description={`${site.statusText || statusCfg.label}.`}
+              aside={site.description}
+            />
 
-              <div className="flex flex-col items-center gap-4 lg:sticky lg:top-24">
-                <StatusRing status={site.status} size={140} />
-                <div className="text-center">
-                  <p className={`text-sm font-bold font-mono ${statusCfg.text}`}>
-                    {site.statusText || statusCfg.label}
+            <div className="status-container-wide on-page space-y-6">
+              <section className="showcase" aria-label="Latest check">
+                <div className="min-w-0">
+                  <SiteIcon site={site} />
+                  <p className={`mt-6 text-[52px] font-semibold leading-none tracking-[-0.03em] tabular-nums sm:text-[60px] ${SHOWCASE_TEXT[site.status] || "text-[#f5f5f7]"}`}>
+                    {site.responseTime != null ? `${site.responseTime} ms` : "No response"}
                   </p>
-                  <p className="text-xs text-[var(--text-muted)] mt-1 font-mono">
-                    {site.name}
+                  <p className="mt-3 text-base text-[#a1a1a6]" suppressHydrationWarning>
+                    {site.lastChecked
+                      ? `Checked ${formatRelativeTime(site.lastChecked)}`
+                      : "Not checked yet"}
+                    , refreshed every 30 seconds.
                   </p>
+                  <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <a href={site.url} target="_blank" rel="noopener noreferrer" className="showcase-button">
+                      Visit site
+                    </a>
+                    <button
+                      type="button"
+                      onClick={copyBadge}
+                      className="text-sm font-medium text-[#64b5ff] hover:underline"
+                      title="Copy Markdown for a GitHub README"
+                    >
+                      {badgeCopied ? "Badge copied" : "Copy status badge"}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Quick metrics bar */}
-            <div className="terminal-metrics">
-              {[
-                { icon: Gauge, label: "Response", value: site.responseTime != null ? `${site.responseTime}ms` : "—" },
-                { icon: Activity, label: "Uptime 90d", value: uptime90 },
-                { icon: Clock, label: "Last check", value: site.lastChecked ? formatRelativeTime(site.lastChecked) : "—" },
-                { icon: ExternalLink, label: "HTTP", value: site.statusCode ? `${site.statusCode}` : "—" },
-                ...(site.ssl?.hasSSL
-                  ? [{ icon: ShieldCheck, label: "SSL Expiry", value: site.ssl.valid ? `${site.ssl.daysRemaining}d` : site.ssl.isExpired ? "Expired" : "Unknown" }]
-                  : []),
-              ].map(({ icon: Icon, label, value }) => (
-                <div key={label} className="terminal-metric">
-                  <Icon className="h-4 w-4 mx-auto mb-1 text-[var(--accent)] opacity-60" />
-                  <p className="terminal-metric-value">{value}</p>
-                  <p className="terminal-metric-label">{label}</p>
+                <dl className="tray !grid-cols-2">
+                  {[
+                    ["90-day uptime", uptime90],
+                    ["HTTP status", site.statusCode || "—"],
+                    [
+                      "Certificate",
+                      site.ssl?.isExpired
+                        ? "Expired"
+                        : site.ssl?.daysRemaining != null
+                          ? `${site.ssl.daysRemaining} days`
+                          : "Unknown",
+                    ],
+                    ["Checked path", site.workingEndpoint || "/"],
+                  ].map(([label, value]) => (
+                    <div key={label} className="tray-slot !items-start !gap-1 !p-4">
+                      <dt className="text-xs text-[#a1a1a6]">{label}</dt>
+                      <dd className="max-w-full truncate text-[24px] font-semibold tracking-[-0.02em] tabular-nums">
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+
+              <PageSection title="Uptime">
+                <UptimeSection sites={[site]} historical={historical} days={90} />
+              </PageSection>
+
+              <PageSection title="Performance">
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="status-card-static min-w-0 p-[22px]">
+                    <h3 className="mb-4 text-base font-semibold">Response time</h3>
+                    <RealTimeStatusChart
+                      site={site}
+                      history={siteHistory}
+                      siteName={site.name}
+                      timeRange="24h"
+                      embedded
+                    />
+                  </div>
+                  <div className="status-card-static min-w-0 p-[22px]">
+                    <h3 className="mb-4 text-base font-semibold">Trends</h3>
+                    <HistoricalChart
+                      siteHistory={siteHistory || {}}
+                      siteId={String(id)}
+                      siteName={site.name}
+                      embedded
+                    />
+                  </div>
                 </div>
-              ))}
-            </div>
+              </PageSection>
 
-            {site.description && (
-              <p className="text-sm text-[var(--text-muted)] font-mono px-1">
-                <span className="text-[var(--accent)]"># </span>
-                {site.description}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center gap-3">
-              <a
-                href={site.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 status-btn-secondary font-mono text-xs"
-              >
-                <span className="text-[var(--accent)]">$</span>
-                open {site.url}
-                <ExternalLink className="h-3 w-3" />
-              </a>
-
-              {/* Badge Preview and Copy */}
-              <button
-                type="button"
-                onClick={async () => {
-                  const badgeSnippet = `[![Status](https://status.prodevopsguytech.com/api/badge/${site.id}.svg)](https://status.prodevopsguytech.com/site/${site.id})`;
-                  try {
-                    await navigator.clipboard.writeText(badgeSnippet);
-                    setBadgeCopied(true);
-                    setTimeout(() => setBadgeCopied(false), 2500);
-                  } catch (e) {}
-                }}
-                className="inline-flex items-center gap-1.5 status-btn-secondary font-mono text-xs"
-                title="Copy markdown badge for GitHub README"
-              >
-                {badgeCopied ? (
-                  <>
-                    <Check className="h-3 w-3 text-emerald-400" />
-                    badge copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3 w-3" />
-                    copy badge markdown
-                  </>
-                )}
-              </button>
-            </div>
-
-            <UptimeSection sites={[site]} historical={historical} days={90} />
-
-            <section className="space-y-4">
-              <h2 className="text-lg font-bold font-mono">
-                <span className="text-[var(--accent)]">$ </span>
-                performance --charts
-              </h2>
-              <div className="status-card-static p-4 sm:p-5">
-                <h3 className="text-sm font-semibold mb-4 font-mono text-[var(--text-muted)]">
-                  response_time --recorded
-                </h3>
-                <RealTimeStatusChart
-                  site={site}
-                  history={siteHistory}
-                  siteName={site.name}
-                  timeRange="24h"
-                  embedded
+              <PageSection title="Diagnostics">
+                <TerminalPanel
+                  key={site.id}
+                  title={`${site.id}-diagnostics.sh`}
+                  lines={terminalLines}
                 />
-              </div>
-              <div className="status-card-static p-4 sm:p-5">
-                <h3 className="text-sm font-semibold mb-4 font-mono text-[var(--text-muted)]">
-                  historical --trends
-                </h3>
-                <HistoricalChart
-                  siteHistory={siteHistory || {}}
-                  siteId={String(id)}
-                  siteName={site.name}
-                  embedded
-                />
-              </div>
-            </section>
-          </motion.div>
-        ) : null}
-      </div>
+              </PageSection>
+            </div>
+          </>
+        )}
     </StatusLayout>
     </>
   );

@@ -191,7 +191,7 @@ export default function CommandPalette({
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -218,7 +218,7 @@ export default function CommandPalette({
             placeholder="Type a command or search services..."
             className="w-full bg-transparent text-sm placeholder:text-[var(--text-muted)] focus:outline-none text-[var(--text)]"
           />
-          <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 text-[10px] font-mono text-[var(--text-muted)] bg-slate-200/50 dark:bg-slate-800/80 rounded border border-[var(--border)]">
+          <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 text-xs text-[var(--text-muted)] bg-slate-200/50 dark:bg-slate-800/80 rounded border border-[var(--border)]">
             ESC
           </kbd>
         </div>
@@ -247,7 +247,7 @@ export default function CommandPalette({
                     onMouseEnter={() => setSelectedIndex(index)}
                     className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm cursor-pointer transition-all ${
                       isSelected
-                        ? "bg-[rgba(0,212,170,0.12)] text-[var(--accent)] shadow-sm"
+                        ? "bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm"
                         : "text-[var(--text)] hover:bg-slate-100/60 dark:hover:bg-slate-800/50"
                     }`}
                   >
@@ -255,7 +255,7 @@ export default function CommandPalette({
                       <div
                         className={`p-2 rounded-lg shrink-0 ${
                           isSelected
-                            ? "bg-[var(--accent)] text-slate-950"
+                            ? "bg-[var(--accent-fill)] text-white"
                             : "bg-slate-100 dark:bg-slate-800 text-[var(--text-muted)]"
                         }`}
                       >
@@ -266,7 +266,7 @@ export default function CommandPalette({
                           <span className="font-medium truncate">{item.title}</span>
                           {statusCfg && (
                             <span
-                              className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-medium ${
+                              className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                                 item.status === "operational"
                                   ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
                                   : item.status === "degraded"
@@ -299,7 +299,7 @@ export default function CommandPalette({
         </div>
 
         {/* Footer shortcuts hint */}
-        <div className="px-4 py-2.5 bg-[var(--surface)] border-t border-[var(--border)] text-[11px] font-mono text-[var(--text-muted)] flex items-center justify-between">
+        <div className="px-4 py-2.5 bg-[var(--surface)] border-t border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span>
               <kbd className="px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 border border-[var(--border)]">

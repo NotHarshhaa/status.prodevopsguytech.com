@@ -15,7 +15,7 @@ export default function MaintenanceBanner({ maintenanceList = [] }) {
   if (!activeOrUpcoming.length) return null;
 
   return (
-    <div className="space-y-3 mb-8">
+    <div className="space-y-3">
       {activeOrUpcoming.map((item) => {
         const isInProgress = item.status === "in_progress";
         const isExpanded = expandedId === item.id;
@@ -39,7 +39,7 @@ export default function MaintenanceBanner({ maintenanceList = [] }) {
         return (
           <div
             key={item.id}
-            className={`rounded-2xl border p-4 sm:p-5 transition-all shadow-sm ${
+            className={`rounded-2xl border p-4 sm:p-5 transition-all ${
               isInProgress
                 ? "bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 dark:from-blue-950/40 dark:via-indigo-950/20 dark:to-transparent dark:border-blue-500/40"
                 : "bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800"
@@ -59,7 +59,7 @@ export default function MaintenanceBanner({ maintenanceList = [] }) {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`text-[10px] font-mono uppercase font-bold tracking-wider px-2 py-0.5 rounded-full ${
+                      className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                         isInProgress
                           ? "bg-blue-600 text-white"
                           : "bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30"
@@ -67,14 +67,14 @@ export default function MaintenanceBanner({ maintenanceList = [] }) {
                     >
                       {item.status.replace("_", " ")}
                     </span>
-                    <span className="text-xs font-mono text-indigo-600 dark:text-[var(--accent)] font-semibold" suppressHydrationWarning>
+                    <span className="text-xs text-indigo-600 dark:text-[var(--accent)] font-semibold" suppressHydrationWarning>
                       {countdownText}
                     </span>
-                    <span className="text-xs font-mono text-slate-500 dark:text-[var(--text-muted)]">
+                    <span className="text-xs text-slate-500 dark:text-[var(--text-muted)]">
                       • ID: {item.id}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-[var(--text)] mt-1">
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-[var(--text)] mt-1">
                     {item.title}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-[var(--text-muted)] mt-0.5 line-clamp-1">
@@ -88,7 +88,7 @@ export default function MaintenanceBanner({ maintenanceList = [] }) {
                 <button
                   type="button"
                   onClick={() => downloadICS(item)}
-                  className="status-btn-secondary py-1.5 px-3 text-xs inline-flex items-center gap-1.5"
+                  className="status-btn-secondary"
                   title="Add to Google / Apple / Outlook Calendar"
                 >
                   <Calendar className="h-3.5 w-3.5" />
@@ -118,10 +118,10 @@ export default function MaintenanceBanner({ maintenanceList = [] }) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-[var(--border)]">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-[var(--text-muted)] block mb-1">
+                    <span className="text-xs text-slate-500 dark:text-[var(--text-muted)] block mb-1">
                       Scheduled Window (UTC)
                     </span>
-                    <div className="flex items-center gap-2 font-mono text-xs">
+                    <div className="flex items-center gap-2 text-xs">
                       <Clock className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400" />
                       <span>
                         {startDate.toUTCString().slice(0, 22)} — {endDate.toUTCString().slice(17, 22)} UTC
@@ -130,7 +130,7 @@ export default function MaintenanceBanner({ maintenanceList = [] }) {
                   </div>
 
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-[var(--border)]">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-[var(--text-muted)] block mb-1">
+                    <span className="text-xs text-slate-500 dark:text-[var(--text-muted)] block mb-1">
                       Expected Impact
                     </span>
                     <span className="font-semibold capitalize text-amber-600 dark:text-amber-400">
@@ -140,14 +140,14 @@ export default function MaintenanceBanner({ maintenanceList = [] }) {
                 </div>
 
                 <div>
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-[var(--text-muted)] block mb-1.5">
+                  <span className="text-xs text-slate-500 dark:text-[var(--text-muted)] block mb-1.5">
                     Affected Components:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {item.affectedServices.map((srv, idx) => (
                       <span
                         key={idx}
-                        className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/20 font-mono text-[11px]"
+                        className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/20 text-xs"
                       >
                         {srv}
                       </span>

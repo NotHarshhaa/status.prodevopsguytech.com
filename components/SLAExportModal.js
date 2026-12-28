@@ -146,7 +146,7 @@ export default function SLAExportModal({ isOpen, onClose, sites = [], historical
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -168,11 +168,11 @@ export default function SLAExportModal({ isOpen, onClose, sites = [], historical
         </button>
 
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 rounded-xl bg-[rgba(0,212,170,0.12)] text-[var(--accent)]">
+          <div className="p-2.5 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-lg font-bold">Export SLA & Audit Report</h3>
+            <h3 className="text-lg font-semibold">Export SLA & Audit Report</h3>
             <p className="text-xs text-[var(--text-muted)]">
               Availability calculated from recorded checks. Periods without checks are excluded.
             </p>
@@ -181,7 +181,7 @@ export default function SLAExportModal({ isOpen, onClose, sites = [], historical
 
         {/* Period Selector */}
         <div className="flex items-center gap-2 mb-4 print:hidden">
-          <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+          <span className="text-xs text-[var(--text-muted)]">
             Evaluation Period:
           </span>
           {[30, 60, 90].map((d) => (
@@ -189,9 +189,9 @@ export default function SLAExportModal({ isOpen, onClose, sites = [], historical
               key={d}
               type="button"
               onClick={() => setPeriodDays(d)}
-              className={`px-3 py-1 rounded-lg text-xs font-mono font-medium transition-all ${
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
                 periodDays === d
-                  ? "bg-[var(--accent)] text-slate-950 shadow-sm"
+                  ? "bg-[var(--accent-fill)] text-white shadow-sm"
                   : "bg-slate-100 dark:bg-slate-800 text-[var(--text-muted)] hover:text-[var(--text)]"
               }`}
             >
@@ -203,37 +203,37 @@ export default function SLAExportModal({ isOpen, onClose, sites = [], historical
         {/* Telemetry Snapshot Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
           <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-center">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+            <span className="text-xs text-[var(--text-muted)] block">
               System SLA Uptime
             </span>
-            <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5 block">
+            <span className="text-lg font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5 block">
               {formatUptime(report.overallUptime)}
             </span>
           </div>
 
           <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-center">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+            <span className="text-xs text-[var(--text-muted)] block">
               Avg Response Time
             </span>
-            <span className="text-lg font-bold text-[var(--accent)] font-mono mt-0.5 block">
+            <span className="text-lg font-semibold text-[var(--accent)] mt-0.5 block">
               {report.avgLatency != null ? `${report.avgLatency}ms` : "—"}
             </span>
           </div>
 
           <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-center">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+            <span className="text-xs text-[var(--text-muted)] block">
               Est. Downtime
             </span>
-            <span className="text-lg font-bold font-mono text-[var(--text)] mt-0.5 block">
+            <span className="text-lg font-semibold text-[var(--text)] mt-0.5 block">
               {report.totalDowntimeMinutes}m
             </span>
           </div>
 
           <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-center">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+            <span className="text-xs text-[var(--text-muted)] block">
               Services Monitored
             </span>
-            <span className="text-lg font-bold font-mono text-[var(--text)] mt-0.5 block">
+            <span className="text-lg font-semibold text-[var(--text)] mt-0.5 block">
               {report.totalServices}
             </span>
           </div>
@@ -241,7 +241,7 @@ export default function SLAExportModal({ isOpen, onClose, sites = [], historical
 
         {/* Services Table */}
         <div className="overflow-y-auto max-h-56 border border-[var(--border)] rounded-xl mb-5">
-          <table className="w-full text-left text-xs font-mono">
+          <table className="w-full text-left text-xs ">
             <thead className="bg-slate-100/80 dark:bg-slate-800/80 sticky top-0 border-b border-[var(--border)] text-[var(--text-muted)]">
               <tr>
                 <th className="p-2.5">Service</th>
@@ -274,7 +274,7 @@ export default function SLAExportModal({ isOpen, onClose, sites = [], historical
           <button
             type="button"
             onClick={handlePrint}
-            className="status-btn-secondary inline-flex items-center gap-1.5 text-xs py-2 px-3"
+            className="status-btn-secondary"
           >
             <Printer className="h-3.5 w-3.5" />
             <span>Print Report</span>
@@ -284,7 +284,7 @@ export default function SLAExportModal({ isOpen, onClose, sites = [], historical
             <button
               type="button"
               onClick={handleDownloadCSV}
-              className="status-btn-secondary inline-flex items-center gap-1.5 text-xs py-2 px-3"
+              className="status-btn-secondary"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-500" />
               <span>Download CSV</span>
@@ -292,7 +292,7 @@ export default function SLAExportModal({ isOpen, onClose, sites = [], historical
             <button
               type="button"
               onClick={handleDownloadJSON}
-              className="status-btn-primary inline-flex items-center gap-1.5 text-xs py-2 px-3.5"
+              className="status-btn-primary"
             >
               <FileCode className="h-3.5 w-3.5" />
               <span>Download JSON</span>

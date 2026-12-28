@@ -9,8 +9,7 @@ import BadgeStudioModal from "../components/BadgeStudioModal";
 import SLAExportModal from "../components/SLAExportModal";
 import { fetchStatusData } from "../lib/utils/statusData";
 import { getInitialStatusProps } from "../lib/initialStatus";
-import { getOverallStatus, OVERALL_STATUS } from "../lib/statusTheme";
-import { Download, FileSpreadsheet } from "lucide-react";
+import { getOverallStatus, getAverageUptime, formatUptime } from "../lib/statusTheme";
 
 export default function UptimePage({ isDarkMode = false, onThemeToggle, initialData = null }) {
   const [sites, setSites] = useState(initialData?.sites || []);
@@ -53,7 +52,7 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
   }, [loadData]);
 
   const overall = getOverallStatus(sites);
-  const hero = OVERALL_STATUS[overall] || OVERALL_STATUS.operational;
+  const averageUptime = getAverageUptime(sites, historical);
 
   return (
     <>
@@ -87,19 +86,20 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
         overallStatus={overall}
         title="Uptime & SLA — ProDevOpsGuy Status"
         description="90-day uptime history and SLA metrics for all ProDevOpsGuy Tech services."
-        showHero
-        sites={sites}
-        historical={historical}
-        heroStatus={overall}
-        heroTitle="Uptime & SLA Telemetry"
-        heroDescription="Transparent 90-day availability telemetry and SLA audit reports across all monitored endpoints."
+        heroTitle="Uptime"
+        heroDescription={
+          averageUptime == null
+            ? "Nothing recorded yet."
+            : `${formatUptime(averageUptime)} over the last 90 days.`
+        }
+        heroAside="Based on recorded checks only. Days without a check are shown as no data."
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         onOpenBadgeStudio={() => setBadgeStudioOpen(true)}
         onOpenSLAExport={() => setSLAExportOpen(true)}
       >
-        <div className="status-container-wide space-y-8">
+        <div className="status-container-wide on-page space-y-6">
           {loading ? (
-            <PageLoader message="Loading uptime telemetry..." />
+            <PageLoader message="Loading uptime" />
           ) : (
             <>
               <PageToolbar
@@ -111,10 +111,8 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
               />
 
               {/* SLA Gauge and Summary Metrics */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-                <div className="lg:col-span-1">
-                  <SLAGauge sites={sites} />
-                </div>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <SLAGauge sites={sites} />
                 <div className="lg:col-span-2">
                   <UptimeSummaryCards sites={sites} historical={historical} />
                 </div>
@@ -122,18 +120,7 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
 
               {/* 90-Day Contribution Style Heatmap */}
               <PageSection
-                title="System-wide Availability Heatmap"
-                description="Chronological status matrix for all services across the past 90 days."
-                action={
-                  <button
-                    type="button"
-                    onClick={() => setSLAExportOpen(true)}
-                    className="status-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1.5"
-                  >
-                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>Export Audit</span>
-                  </button>
-                }
+                title="Day by day"
               >
                 <UptimeHeatmap
                   sites={sites}
@@ -144,8 +131,8 @@ export default function UptimePage({ isDarkMode = false, onThemeToggle, initialD
 
               {/* Individual Service 90-day breakdown */}
               <PageSection
-                title="Individual Service Uptime Breakdown"
-                description="Detailed day-by-day availability bars. Hover each block to inspect timestamp and latency."
+                title="By service"
+                count={sites.length}
               >
                 <UptimeSection
                   sites={sites}

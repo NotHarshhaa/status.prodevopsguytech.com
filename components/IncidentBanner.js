@@ -22,32 +22,24 @@ const IncidentBanner = ({ sites = [] }) => {
 
   const bannerConfig = isOutage
     ? {
-        bg: "bg-red-50 dark:bg-red-950/40",
-        border: "border-red-200 dark:border-red-800/60",
+        bg: "bg-red-100 dark:bg-red-950/40",
         text: "text-red-900 dark:text-red-100",
         icon: (
-          <XCircle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0 animate-pulse" />
+          <XCircle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0" />
         ),
-        label: "Active Outage",
-        badgeBg: "bg-red-600 text-white",
-        dotBg: "bg-red-500",
       }
     : {
-        bg: "bg-amber-50 dark:bg-amber-950/40",
-        border: "border-amber-200 dark:border-amber-800/60",
+        bg: "bg-amber-100 dark:bg-amber-950/40",
         text: "text-amber-900 dark:text-amber-100",
         icon: (
-          <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0 animate-pulse" />
+          <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
         ),
-        label: "Degraded Performance",
-        badgeBg: "bg-amber-500 text-white",
-        dotBg: "bg-amber-500",
       };
 
   return (
     <AnimatePresence>
       <motion.div
-        className={`rounded-2xl border ${bannerConfig.bg} ${bannerConfig.border} p-4 shadow-sm overflow-hidden`}
+        className={`rounded-2xl ${bannerConfig.bg} px-5 py-4 overflow-hidden`}
         initial={{ height: 0, opacity: 0 }}
         animate={{ height: "auto", opacity: 1 }}
         exit={{ height: 0, opacity: 0 }}
@@ -55,26 +47,11 @@ const IncidentBanner = ({ sites = [] }) => {
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            {/* Pulsing indicator */}
-            <div className="relative flex-shrink-0">
-              <div className={`h-2.5 w-2.5 ${bannerConfig.dotBg} rounded-full`} />
-              <motion.div
-                className={`absolute inset-0 h-2.5 w-2.5 ${bannerConfig.dotBg} rounded-full`}
-                animate={{ scale: [1, 2, 1], opacity: [0.8, 0, 0.8] }}
-                transition={{ duration: 1.5, repeat: Infinity }}
-              />
-            </div>
-
             {bannerConfig.icon}
 
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span
-                  className={`text-[10px] font-mono uppercase font-bold tracking-wider px-2 py-0.5 rounded-full ${bannerConfig.badgeBg}`}
-                >
-                  {bannerConfig.label}
-                </span>
-                <span className={`text-xs sm:text-sm font-semibold truncate ${bannerConfig.text}`}>
+                <span className={`text-sm font-semibold ${bannerConfig.text}`}>
                   {affectedSites.length === 1
                     ? `${affectedSites[0].name} is experiencing ${issueType}`
                     : `${affectedSites.length} services currently experiencing ${issueType}`}

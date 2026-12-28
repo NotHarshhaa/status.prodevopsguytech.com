@@ -1,5 +1,4 @@
-import { RefreshCw, Clock, Radio, Shield, FileSpreadsheet } from "lucide-react";
-import { motion } from "framer-motion";
+import { Search } from "lucide-react";
 import { formatRelativeTime } from "../lib/statusTheme";
 import ModernLoader from "./ModernLoader";
 import LiveAutoRefresh from "./LiveAutoRefresh";
@@ -11,74 +10,45 @@ export default function PageToolbar({
   source,
   search,
   onSearchChange,
-  searchPlaceholder = "Search services...",
+  searchPlaceholder = "Search services",
   onOpenBadgeStudio,
   onOpenSLAExport,
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-      {/* Left Metadata */}
-      <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
-        {lastUpdated && (
-          <span className="inline-flex items-center gap-1.5 font-mono" suppressHydrationWarning>
-            <Clock className="h-3.5 w-3.5 text-[var(--accent)]" />
-            Updated {formatRelativeTime(lastUpdated)}
-          </span>
-        )}
-        {source && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[var(--border)] font-mono text-[10px] uppercase tracking-wider bg-[var(--surface)]">
-            <Radio
-              className={`h-3 w-3 ${
-                source !== "static" ? "text-emerald-500 animate-pulse" : "text-amber-500"
-              }`}
-            />
-            {source === "static" ? "CDN Cached" : "Live Edge Probe"}
-          </span>
-        )}
-      </div>
-
-      {/* Right Controls & Search */}
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
         {onSearchChange && (
-          <div className="relative">
+          <label className="relative block w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2" />
             <input
               type="search"
               value={search || ""}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="status-input py-1.5 px-3 text-xs max-w-xs"
+              className="status-input rounded-full py-2 pl-10 pr-4"
             />
-          </div>
+          </label>
         )}
+        {lastUpdated && (
+          <span suppressHydrationWarning>
+            Updated {formatRelativeTime(lastUpdated)}
+            {source && (source === "static" ? " · Saved check" : " · Live check")}
+          </span>
+        )}
+      </div>
 
-        {/* Badge Studio Trigger */}
+      <div className="flex flex-wrap items-center gap-2">
         {onOpenBadgeStudio && (
-          <button
-            type="button"
-            onClick={onOpenBadgeStudio}
-            className="status-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1"
-            title="Open Status Badge Studio"
-          >
-            <Shield className="h-3.5 w-3.5 text-blue-400" />
-            <span className="hidden md:inline">Badges</span>
+          <button type="button" onClick={onOpenBadgeStudio} className="status-btn-secondary">
+            Badges
           </button>
         )}
-
-        {/* SLA Export Trigger */}
         {onOpenSLAExport && (
-          <button
-            type="button"
-            onClick={onOpenSLAExport}
-            className="status-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1"
-            title="Export SLA Telemetry"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" />
-            <span className="hidden md:inline">SLA</span>
+          <button type="button" onClick={onOpenSLAExport} className="status-btn-secondary">
+            SLA report
           </button>
         )}
-
-        {/* Live Auto-Refresh Controller */}
         {onRefresh && (
           <LiveAutoRefresh
             onRefresh={onRefresh}
@@ -91,39 +61,31 @@ export default function PageToolbar({
   );
 }
 
-export function PageLoader({ message = "Loading status..." }) {
+export function PageLoader({ message = "Loading status" }) {
   return (
-    <div className="status-container py-12">
+    <div className="status-container-wide py-12">
       <ModernLoader message={message} />
     </div>
   );
 }
 
-export function PageSection({ title, description, children, id, action }) {
+/** Section heading with an optional item count or action on the right */
+export function PageSection({ title, description, children, id, count, action }) {
   return (
-    <motion.section
-      id={id}
-      className="mb-10 scroll-mt-28"
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.4 }}
-    >
-      <div className="mb-5 flex items-end justify-between gap-4">
+    <section id={id} className="scroll-mt-20 pt-6">
+      <div className="mb-4 flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+          <h2 className="section-title">{title}</h2>
           {description && (
-            <p className="text-sm text-[var(--text-muted)] mt-1.5">
-              {description}
-            </p>
+            <p className="mt-1 text-sm text-[var(--text-muted)]">{description}</p>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          {action}
-          <div className="hidden sm:block h-px flex-1 w-24 bg-gradient-to-r from-[var(--accent)] to-transparent opacity-40 mb-2" />
-        </div>
+        {action}
+        {count != null && (
+          <span className="shrink-0 text-base tabular-nums text-[var(--text-muted)]">{count}</span>
+        )}
       </div>
       {children}
-    </motion.section>
+    </section>
   );
 }
